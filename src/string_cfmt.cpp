@@ -207,6 +207,170 @@ void jau::cfmt::impl::append_rev(std::string &dest, const size_t dest_maxlen, st
 }
 
 template<jau::req::unsigned_integer T>
+constexpr
+static uint32_t to_chars_len(T __value, uint32_t base = 10) noexcept {
+    uint32_t n = 1;
+    const uint32_t b2 = base * base;
+    const uint32_t b3 = b2 * base;
+    const uint32_t b4 = b3 * base;
+    for (;;) {
+        if (__value < base) return n;
+        if (__value < b2) return n + 1;
+        if (__value < b3) return n + 2;
+        if (__value < b4) return n + 3;
+        __value /= b4;
+        n += 4;
+    }
+}
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char* fill_chars_2or8(char *end, T v, const uint32_t radix) noexcept {
+    constexpr char digits[9] = "01234567";
+    const T mask = radix - 1u;
+    const uint32_t shift = radix == 2 ? 1 : 3;
+    do {
+        *(--end) = digits[v & mask];
+        v >>= shift;
+    } while (v);
+    return end;
+}
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char* fill_chars_2or8_sep(char *end, T v, const uint32_t radix, const char separator, uint32_t &digit_count) noexcept {
+    constexpr char digits[9] = "01234567";
+    const T mask = radix - 1u;
+    const T group = radix == 2 ? 0b1000 : 01000;
+    const uint32_t shift = radix == 2 ? 1 : 3;
+
+    *(--end) = digits[v & mask];
+    v >>= shift;
+    digit_count = 1;
+    while( v >= group ) {
+        *(--end) = digits[v  & mask];
+        *(--end) = digits[(v >>= shift) & mask];
+        *(--end) = digits[(v >>= shift) & mask];
+        *(--end) = separator;
+        *(--end) = digits[(v >>= shift) & mask];
+        v >>= shift;
+        digit_count += 4;
+    }
+    while( v ) {
+        *(--end) = digits[v & mask];
+        v >>= shift;
+        ++digit_count;
+    }
+    return end;
+}
+
+constexpr char Digits10_2x[201] =
+    "0001020304050607080910111213141516171819"
+    "2021222324252627282930313233343536373839"
+    "4041424344454647484950515253545556575859"
+    "6061626364656667686970717273747576777879"
+    "8081828384858687888990919293949596979899";
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char* fill_chars_10(char *end, T v) noexcept {
+    while (v >= 100u) {
+        const T num = (v % 100u) * 2u;
+        v /= 100u;
+        *(--end) = Digits10_2x[num + 1u];
+        *(--end) = Digits10_2x[num];
+    }
+    if (v >= 10u) {
+        const T num = v * 2u;
+        *(--end) = Digits10_2x[num + 1u];
+        *(--end) = Digits10_2x[num];
+    } else {
+        *(--end) = '0' + v;
+    }
+    return end;
+}
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char* fill_chars_10_sep(char *end, T v, const char separator, uint32_t &digit_count) noexcept {
+    *(--end) = char('0' + (v % 10u));
+    v /= 10u;
+    digit_count = 1;
+    while( v >= 100u ) {
+        const T num = (v % 100u) * 2u;
+        v /= 100u;
+        *(--end) = Digits10_2x[num + 1u];
+        *(--end) = Digits10_2x[num];
+        *(--end) = separator;
+        *(--end) = char('0' + (v % 10u));
+        v /= 10u;
+        digit_count += 3;
+    }
+    if (v >= 10) {
+        const T num = v * 2u;
+        *(--end) = Digits10_2x[num + 1u];
+        *(--end) = Digits10_2x[num];
+        digit_count += 2;
+    } else if (v >= 1) {
+        *(--end) = char('0' + (v % 10u));
+        digit_count += 1;
+    }
+    return end;
+}
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char * fill_chars_16(char *end, T v, bool uppercase) noexcept {
+    const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
+    while (v >= 0x100) {
+        *(--end) = digits[v       & 0xF];
+        *(--end) = digits[(v>>=4) & 0xF];
+        v>>=4;
+    }
+    if (v >= 0x10) {
+        *(--end) = digits[v & 0xF];
+        *(--end) = digits[(v>>=4)];
+    } else {
+        *(--end) = digits[v];
+    }
+    return end;
+}
+
+template<jau::req::unsigned_integer T>
+constexpr_cxx23
+static char * fill_chars_16_sep(char *end, T v, bool uppercase, const char separator, uint32_t &digit_count) noexcept {
+    const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
+    *(--end) = digits[v & 0xF];
+    v >>= 4;
+    digit_count = 1;
+    while( v >= 0x1000 ) {
+        *(--end) = digits[v         & 0xF];
+        *(--end) = digits[(v >>= 4) & 0xF];
+        *(--end) = digits[(v >>= 4) & 0xF];
+        *(--end) = separator;
+        *(--end) = digits[(v >>= 4) & 0xF];
+        v >>= 4;
+        digit_count += 4;
+    }
+    while( v ) {
+        *(--end) = digits[v & 0xF];
+        v >>= 4;
+        ++digit_count;
+    }
+    return end;
+}
+
+// max_digits10: double: 17, float 9
+// dec: 20: 18446744073709551615 (0xffffffffffffffff)
+// dec: 26: 18'446'744'073'709'551'615 (0xffff'ffff'ffff'ffff)
+// oct: 22: 1777777777777777777777
+// oct: 27: 17'7777'7777'7777'7777'7777
+// bin: 64: 1111111111111111111111111111111111111111111111111111111111111111
+// bin: 79: 1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111
+constexpr uint32_t number_max_strlen_big = 96; // includes binary presentation (up to 79 digits w/ separator)
+
+template<jau::req::unsigned_integer T>
+requires (sizeof(T) <= 8)
 CXX_ALWAYS_INLINE
 static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
     using namespace jau::cfmt;
@@ -217,65 +381,48 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
     const size_t dest_start_len = dest.size();
     const uint32_t added_maxlen = jau::min(uint32_t(dest_maxlen - dest_start_len), std::numeric_limits<uint32_t>::max());
 
+    uint32_t digit_cnt=0;
     const uint32_t radix = opts.radix;
-    const uint32_t sep_gap = 4;
-    uint32_t val_digits; // includes inject_dot, excludes separator
-    char buf_[number_max_strlen];
-    const char * const buf_end = buf_ + jau::min(added_maxlen, number_max_strlen);
-    const char * buf_start;
+    const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
+    char buf_[number_max_strlen_big];
+    char * const buf_end = buf_ + number_max_strlen_big;
+    char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
-        val_digits = 0;
         buf_start = buf_end;
     } else {
-        char *d = const_cast<char *>(buf_end);
         if (10 == radix) [[likely]] {
-            do {
-                *(--d) = char('0' + (v % 10u));
-                v /= 10u;
-            } while (v && d > buf_);
-        } else {
-            const char *hex_array = is_set(opts.flags, flags_t::uppercase) ? HexadecimalArrayBig : HexadecimalArrayLow;
-            if (16 == radix) [[likely]] {
-                constexpr uint32_t shift = 4;
-                do {
-                    *(--d) = hex_array[v & 0x0fu];
-                    v >>= shift;
-                } while (v && d > buf_);
+            if (!separator) [[likely]] {
+                buf_start = fill_chars_10(buf_end, v);
             } else {
-                const T mask = radix - 1u;
-                uint32_t shift;
-                switch (radix) {
-                    // case 16: shift = 4; break;
-                    // case 10: shift = 0; break;
-                    case 8:  shift = 3; break;
-                    case 2:  shift = 1; break;
-                    default: return;
-                }
-                do {
-                    *(--d) = hex_array[v & mask];
-                    v >>= shift;
-                } while (v && d > buf_);
+                buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
             }
-            if (inject_dot && d > buf_ + 1) [[unlikely]] {
-                *(d-1) = *d;
-                *d = '.';
-                --d;
+        } else if (16 == radix) {
+            if (!separator) [[likely]] {
+                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+            } else {
+                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
+            }
+        } else {
+            if (!separator) {
+                buf_start = fill_chars_2or8(buf_end, v, radix);
+            } else {
+                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
             }
         }
-        buf_start = d;
-        val_digits = buf_end - buf_start;
-        assert(val_digits <= added_maxlen);
+        assert(buf_start > buf_);
+        if (inject_dot && buf_start > buf_) [[unlikely]] {
+            *(buf_start-1) = *buf_start;
+            *buf_start = '.';
+            --buf_start;
+        }
+        assert(buf_start >= buf_);
+        buf_start = buf_end - std::min(added_maxlen, uint32_t(buf_end - buf_start));
+        assert(buf_start >= buf_);
     }
-    char separator;
-    uint32_t num_len; ///< contains zero-padding, val_digits and separator
-    if (is_set(opts.flags, flags_t::thousands)) [[unlikely]] {
-        separator = Config::default_thousand_separator;
-        num_len = jau::min(added_maxlen, val_digits + ( (val_digits - 1) / sep_gap ));
-    } else {
-        separator = (char)0;
-        num_len = val_digits;
-    }
+    const uint32_t val_digits = buf_end - buf_start; //< contains inject_dot, digits and separator
+    assert(val_digits <= added_maxlen);
 
+    uint32_t num_len = val_digits; ///< contains zero-padding, val_digits and separator
     const uint32_t prec = opts.precision_set ? opts.precision : 0;
     uint32_t width = opts.width_set ? jau::min(added_maxlen, opts.width) : 0;
     uint32_t space_left = 0, space_right = 0;
@@ -289,10 +436,10 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
             if (is_set(opts.flags, flags_t::zeropad) && width && (negative || has_any(opts.flags, flags_t::plus | flags_t::space))) [[unlikely]] {
                 --width;
             }
-            if (num_len < prec) [[unlikely]] {
+            if (num_len < prec) {
                 num_len += prec - num_len;
             }
-            if (is_set(opts.flags, flags_t::zeropad) && num_len < width) [[unlikely]] {
+            if (is_set(opts.flags, flags_t::zeropad) && num_len < width) {
                 num_len += width - num_len;
             }
         }
@@ -349,8 +496,8 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
         fprintf(stderr, "XXX.80: total len[old %zu, added %zu, len %zu], number_start %u\n", dest_start_len, dest_len-dest_start_len, dest.size(), xtra_left + space_left);
 #endif
     }
-    const char *const d_start = dest.data() + dest_start_len;
-    const char *const d_start_num = d_start + size_t(space_left + xtra_left);
+    char *const d_start = dest.data() + dest_start_len;
+    char *const d_start_num = d_start + size_t(space_left + xtra_left);
     char *d = dest.data() + dest_len;
     *d = 0; // EOS (is reserved)
     d -= space_right;
@@ -358,36 +505,28 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
 
     const char *const d_end_num = d;
     assert(d_end_num >= d_start_num);
-    assert(d_end_num - d_start_num == num_len);
+    assert(std::cmp_equal(d_end_num - d_start_num, num_len));
     {
-        if( !separator ) [[likely]] {
-            d -= val_digits;
-            ::memcpy(d, buf_start, val_digits);
+        d -= val_digits;
+        ::memcpy(d, buf_start, val_digits);
 
-            // zero-padding
+        // zero-padding
+        if (!separator) [[likely]] {
             const size_t zlen = d - d_start_num;
-            d = const_cast<char *>(d_start_num);
+            d = d_start_num;
             ::memset(d, '0', zlen);
         } else {
-            const char * p = buf_end;
-            uint32_t sep_count = (num_len - 1) / sep_gap; // final separator count
-            uint32_t digit_cnt = 0;
-            while (d > d_start_num) [[likely]] {
-                if (sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
+            const uint32_t sep_gap = radix == 10 ? 3 : 4;
+            while (d > d_start_num) {
+                if (0 == digit_cnt % sep_gap) {
                     *(--d) = separator;
-                    --sep_count;
                     if (d == d_start_num) [[unlikely]] {
                         break; // done
                     }
                 }
-                if (digit_cnt >= val_digits) [[unlikely]] {
-                    *(--d) = '0'; // zero-padding
-                } else {
-                    *(--d) = *(--p);
-                }
+                *(--d) = '0'; // zero-padding
                 ++digit_cnt;
             }
-            assert(p == buf_start);
         }
     }
     assert(d == d_start_num);
@@ -432,6 +571,7 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
 }
 
 template<jau::req::unsigned_integer T>
+requires (sizeof(T) <= 8)
 CXX_ALWAYS_INLINE
 static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen, T v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
     using namespace jau::cfmt;
@@ -442,34 +582,27 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
     const size_t dest_start_len = dest.size();
     const uint32_t added_maxlen = jau::min(uint32_t(dest_maxlen - dest_start_len), std::numeric_limits<uint32_t>::max());
 
-    const uint32_t sep_gap = 3;
-    uint32_t val_digits; // includes inject_dot, excludes separator
+    uint32_t digit_cnt=0;
+    const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
     char buf_[number_max_strlen];
-    const char * const buf_end = buf_ + jau::min(added_maxlen, number_max_strlen);
-    const char * buf_start;
+    char * const buf_end = buf_ + number_max_strlen;
+    char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
-        val_digits = 0;
         buf_start = buf_end;
     } else {
-        char *d = const_cast<char *>(buf_end);
-        do {
-            *(--d) = char('0' + (v % 10u));
-            v /= 10u;
-        } while (v && d > buf_);
-        buf_start = d;
-        val_digits = buf_end - buf_start;
-        assert(val_digits <= added_maxlen);
+        if (!separator) [[likely]] {
+            buf_start = fill_chars_10(buf_end, v);
+        } else {
+            buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+        }
+        assert(buf_start>=buf_);
+        buf_start = buf_end - std::min(added_maxlen, uint32_t(buf_end - buf_start));
+        assert(buf_start >= buf_);
     }
-    char separator;
-    uint32_t num_len; ///< contains zero-padding, val_digits and separator
-    if (is_set(opts.flags, flags_t::thousands)) [[unlikely]] {
-        separator = Config::default_thousand_separator;
-        num_len = jau::min(added_maxlen, val_digits + ( (val_digits - 1) / sep_gap ));
-    } else {
-        separator = (char)0;
-        num_len = val_digits;
-    }
+    const uint32_t val_digits = buf_end - buf_start; //< contains inject_dot, digits and separator
+    assert(val_digits <= added_maxlen);
 
+    uint32_t num_len = val_digits; ///< contains zero-padding, val_digits and separator
     const uint32_t prec = opts.precision_set ? opts.precision : 0;
     uint32_t width = opts.width_set ? jau::min(added_maxlen, opts.width) : 0;
     uint32_t space_left = 0, space_right = 0;
@@ -481,7 +614,7 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
             if (is_set(opts.flags, flags_t::zeropad) && width && (negative || has_any(opts.flags, flags_t::plus | flags_t::space))) [[unlikely]] {
                 --width;
             }
-            if (num_len < prec) [[unlikely]] {
+            if (num_len < prec) {
                 num_len += prec - num_len;
             }
             if (is_set(opts.flags, flags_t::zeropad) && num_len < width) [[unlikely]] {
@@ -528,8 +661,8 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
         fprintf(stderr, "XXX.80: total len[old %zu, added %zu, len %zu], number_start %u\n", dest_start_len, dest_len-dest_start_len, dest.size(), xtra_left + space_left);
 #endif
     }
-    const char *const d_start = dest.data() + dest_start_len;
-    const char *const d_start_num = d_start + size_t(space_left + xtra_left);
+    char *const d_start = dest.data() + dest_start_len;
+    char *const d_start_num = d_start + size_t(space_left + xtra_left);
     char *d = dest.data() + dest_len;
     *d = 0; // EOS (is reserved)
     d -= space_right;
@@ -539,34 +672,25 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
     assert(d >= d_start_num);
     assert(std::cmp_equal(d - d_start_num, num_len));
     {
-        if( !separator ) [[likely]] {
-            d -= val_digits;
-            ::memcpy(d, buf_start, val_digits);
+        d -= val_digits;
+        ::memcpy(d, buf_start, val_digits);
 
-            // zero-padding
+        // zero-padding
+        if (!separator) [[likely]] {
             const size_t zlen = d - d_start_num;
-            d = const_cast<char *>(d_start_num);
+            d = d_start_num;
             ::memset(d, '0', zlen);
         } else {
-            const char * p = buf_end;
-            uint32_t sep_count = (num_len - 1) / sep_gap; // final separator count
-            uint32_t digit_cnt = 0;
-            while (d > d_start_num) [[likely]] {
-                if (sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
+            while (d > d_start_num) {
+                if (0 == digit_cnt % 3) {
                     *(--d) = separator;
-                    --sep_count;
                     if (d == d_start_num) [[unlikely]] {
                         break; // done
                     }
                 }
-                if (digit_cnt >= val_digits) [[unlikely]] {
-                    *(--d) = '0'; // zero-padding
-                } else {
-                    *(--d) = *(--p);
-                }
+                *(--d) = '0'; // zero-padding
                 ++digit_cnt;
             }
-            assert(p == buf_start);
         }
     }
     assert(d == d_start_num);
@@ -588,6 +712,7 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
 }
 
 template<jau::req::unsigned_integer T>
+requires (sizeof(T) <= 8)
 CXX_ALWAYS_INLINE
 static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen, T v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
     using namespace jau::cfmt;
@@ -598,58 +723,42 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
     const size_t dest_start_len = dest.size();
     const uint32_t added_maxlen = jau::min(uint32_t(dest_maxlen - dest_start_len), std::numeric_limits<uint32_t>::max());
 
+    uint32_t digit_cnt=0;
     const uint32_t radix = opts.radix;
-    const uint32_t sep_gap = 4;
-    uint32_t val_digits; // includes inject_dot, excludes separator
-    char buf_[number_max_strlen];
-    const char * const buf_end = buf_ + jau::min(added_maxlen, number_max_strlen);
-    const char * buf_start;
+    const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
+    char buf_[number_max_strlen_big];
+    char * const buf_end = buf_ + number_max_strlen_big;
+    char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
-        val_digits = 0;
         buf_start = buf_end;
     } else {
-        char *d = const_cast<char *>(buf_end);
-        const char *hex_array = is_set(opts.flags, flags_t::uppercase) ? HexadecimalArrayBig : HexadecimalArrayLow;
         if (16 == radix) [[likely]] {
-            constexpr uint32_t shift = 4;
-            do {
-                *(--d) = hex_array[v & 0x0fu];
-                v >>= shift;
-            } while (v && d > buf_);
-        } else {
-            const T mask = radix - 1u;
-            uint32_t shift;
-            switch (radix) {
-                // case 16: shift = 4; break;
-                // case 10: shift = 0; break;
-                case 8:  shift = 3; break;
-                case 2:  shift = 1; break;
-                default: return;
+            if (!separator) [[likely]] {
+                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+            } else {
+                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
             }
-            do {
-                *(--d) = hex_array[v & mask];
-                v >>= shift;
-            } while (v && d > buf_);
+        } else {
+            if (!separator) {
+                buf_start = fill_chars_2or8(buf_end, v, radix);
+            } else {
+                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
+            }
         }
-        if (inject_dot && d > buf_ + 1) [[unlikely]] {
-            *(d-1) = *d;
-            *d = '.';
-            --d;
+        assert(buf_start>buf_);
+        if (inject_dot) [[unlikely]] {
+            *(buf_start-1) = *buf_start;
+            *buf_start = '.';
+            --buf_start;
         }
-        buf_start = d;
-        val_digits = buf_end - buf_start;
-        assert(val_digits <= added_maxlen);
+        assert(buf_start>=buf_);
+        buf_start = buf_end - std::min(added_maxlen, uint32_t(buf_end - buf_start));
+        assert(buf_start >= buf_);
     }
-    char separator;
-    uint32_t num_len; ///< contains zero-padding, val_digits and separator
-    if (is_set(opts.flags, flags_t::thousands)) [[unlikely]] {
-        separator = Config::default_thousand_separator;
-        num_len = jau::min(added_maxlen, val_digits + ( (val_digits - 1) / sep_gap ));
-    } else {
-        separator = (char)0;
-        num_len = val_digits;
-    }
+    const uint32_t val_digits = buf_end - buf_start; //< contains inject_dot, digits and separator
+    assert(val_digits <= added_maxlen);
 
+    uint32_t num_len = val_digits; ///< contains zero-padding, val_digits and separator
     const uint32_t prec = opts.precision_set ? opts.precision : 0;
     uint32_t width = opts.width_set ? jau::min(added_maxlen, opts.width) : 0;
     uint32_t space_left = 0, space_right = 0;
@@ -663,7 +772,7 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
             if (is_set(opts.flags, flags_t::zeropad) && width && (negative || has_any(opts.flags, flags_t::plus | flags_t::space))) [[unlikely]] {
                 --width;
             }
-            if (num_len < prec) [[unlikely]] {
+            if (num_len < prec) {
                 num_len += prec - num_len;
             }
             if (is_set(opts.flags, flags_t::zeropad) && num_len < width) [[unlikely]] {
@@ -723,8 +832,8 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
         fprintf(stderr, "XXX.80: total len[old %zu, added %zu, len %zu], number_start %u\n", dest_start_len, dest_len-dest_start_len, dest.size(), xtra_left + space_left);
 #endif
     }
-    const char *const d_start = dest.data() + dest_start_len;
-    const char *const d_start_num = d_start + size_t(space_left + xtra_left);
+    char *const d_start = dest.data() + dest_start_len;
+    char *const d_start_num = d_start + size_t(space_left + xtra_left);
     char *d = dest.data() + dest_len;
     *d = 0; // EOS (is reserved)
     d -= space_right;
@@ -734,34 +843,25 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
     assert(d_end_num >= d_start_num);
     assert(std::cmp_equal(d_end_num - d_start_num, num_len));
     {
-        if( !separator ) [[likely]] {
-            d -= val_digits;
-            ::memcpy(d, buf_start, val_digits);
+        d -= val_digits;
+        ::memcpy(d, buf_start, val_digits);
 
-            // zero-padding
+        // zero-padding
+        if (!separator) [[likely]] {
             const size_t zlen = d - d_start_num;
-            d = const_cast<char *>(d_start_num);
+            d = d_start_num;
             ::memset(d, '0', zlen);
         } else {
-            const char * p = buf_end;
-            uint32_t sep_count = (num_len - 1) / sep_gap; // final separator count
-            uint32_t digit_cnt = 0;
-            while (d > d_start_num) [[likely]] {
-                if (sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
+            while (d > d_start_num) {
+                if (0 == digit_cnt % 4) {
                     *(--d) = separator;
-                    --sep_count;
                     if (d == d_start_num) [[unlikely]] {
                         break; // done
                     }
                 }
-                if (digit_cnt >= val_digits) [[unlikely]] {
-                    *(--d) = '0'; // zero-padding
-                } else {
-                    *(--d) = *(--p);
-                }
+                *(--d) = '0'; // zero-padding
                 ++digit_cnt;
             }
-            assert(p == buf_start);
         }
     }
     assert(d == d_start_num);
@@ -806,6 +906,7 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
 }
 
 template<jau::req::unsigned_integer T>
+requires (sizeof(T) <= 8)
 CXX_ALWAYS_INLINE
 static void append_integralXXSimple(std::string &dest, const size_t dest_maxlen, T v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
     using namespace jau::cfmt;
@@ -816,96 +917,42 @@ static void append_integralXXSimple(std::string &dest, const size_t dest_maxlen,
     const size_t dest_start_len = dest.size();
     const uint32_t added_maxlen = jau::min(uint32_t(dest_maxlen - dest_start_len), std::numeric_limits<uint32_t>::max());
 
+    uint32_t digit_cnt=0;
     const uint32_t radix = opts.radix;
     const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
 
     // const uint32_t val_digits = opts.precision_set && opts.precision == 0 && jau::is_zero(v) ? 0 : jau::digits(v, radix);
-    uint32_t val_digits; // includes separator count
-    constexpr uint32_t buf_len = number_max_strlen + number_max_strlen/2; // added separator
-    char buf_[buf_len];
-    const char * const buf_end = buf_ + jau::min(added_maxlen, buf_len);
-    const char * buf_start;
+    char buf_[number_max_strlen_big];
+    char * const buf_end = buf_ + number_max_strlen_big;  // added separator
+    char * buf_start;
     size_t dest_len;
     {
-        char *d = const_cast<char *>(buf_end);
         if (10 == radix) [[likely]] {
             if (!separator) [[likely]] {
-                do {
-                    *(--d) = char('0' + (v % 10u));
-                    v /= 10u;
-                } while (v && d > buf_);
+                buf_start = fill_chars_10(buf_end, v);
             } else {
-                constexpr uint32_t sep_gap = 3;
-                uint32_t digit_cnt = 0;
-                do {
-                    if (0 < digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
-                        *(--d) = separator;
-                    }
-                    assert(d > buf_);
-
-                    *(--d) = char('0' + (v % 10u));
-                    v /= 10u;
-                    ++digit_cnt;
-                } while (v && d > buf_);
+                buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+            }
+        } else if (16 == radix) {
+            if (!separator) [[likely]] {
+                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+            } else {
+                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
             }
         } else {
-            const char *hex_array = is_set(opts.flags, flags_t::uppercase) ? HexadecimalArrayBig : HexadecimalArrayLow;
-            if (16 == radix) [[likely]] {
-                constexpr uint32_t shift = 4;
-                if (!separator) [[likely]] {
-                    do {
-                        *(--d) = hex_array[v & 0x0fu];
-                        v >>= shift;
-                    } while (v && d > buf_);
-                } else {
-                    constexpr uint32_t sep_gap = 4;
-                    uint32_t digit_cnt = 0;
-                    do {
-                        if (0 < digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
-                            *(--d) = separator;
-                        }
-                        assert(d > buf_);
-
-                        *(--d) = hex_array[v & 0x0fu];
-                        v >>= shift;
-                        ++digit_cnt;
-                    } while (v && d > buf_);
-                }
+            if (!separator) [[likely]] {
+                buf_start = fill_chars_2or8(buf_end, v, radix);
             } else {
-                const T mask = radix - 1;
-                uint32_t shift;
-                switch (radix) {
-                    // case 16: shift = 4; break;
-                    // case 10: shift = 0; break;
-                    case 8:  shift = 3; break;
-                    case 2:  shift = 1; break;
-                    default: return;
-                }
-                if (!separator) [[likely]] {
-                    do {
-                        *(--d) = hex_array[v & mask];
-                        v >>= shift;
-                    } while (v && d > buf_);
-                } else {
-                    constexpr uint32_t sep_gap = 4;
-                    uint32_t digit_cnt = 0;
-                    do {
-                        if (0 < digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
-                            *(--d) = separator;
-                        }
-                        assert(d > buf_);
-
-                        *(--d) = hex_array[v & mask];
-                        v >>= shift;
-                        ++digit_cnt;
-                    } while (v && d > buf_);
-                }
+                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
             }
         }
-        buf_start = d;
-        val_digits = buf_end - buf_start;
-        assert(val_digits <= added_maxlen);
+        assert(buf_start >= buf_);
+        buf_start = buf_end - std::min(added_maxlen, uint32_t(buf_end - buf_start));
+        assert(buf_start >= buf_);
     }
+    const uint32_t val_digits = buf_end - buf_start; // includes separator count
+    assert(val_digits <= added_maxlen);
+
     uint32_t xtra_left = 0;  ///< contains hash, sign and single space
     {
         // p1: handle hash
@@ -986,8 +1033,8 @@ static void append_integralXXSimple(std::string &dest, const size_t dest_maxlen,
     assert(d == d_start);  // string space fully written
 }
 
-void jau::cfmt::impl::append_integral32Simple(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
-    append_integralXXSimple<uint32_t>(dest, dest_maxlen, v, negative, opts);
+void jau::cfmt::impl::append_integral32Generic(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
+    append_integralXX<uint32_t>(dest, dest_maxlen, v, negative, opts, inject_dot);
 }
 void jau::cfmt::impl::append_integral32Radix10(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
     append_integralXXRadix10<uint32_t>(dest, dest_maxlen, v, negative, opts);
@@ -995,15 +1042,21 @@ void jau::cfmt::impl::append_integral32Radix10(std::string &dest, const size_t d
 void jau::cfmt::impl::append_integral32RadixXX(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
     append_integralXXRadixXX<uint32_t>(dest, dest_maxlen, v, negative, opts, inject_dot);
 }
+void jau::cfmt::impl::append_integral32Simple(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
+    append_integralXXSimple<uint32_t>(dest, dest_maxlen, v, negative, opts);
+}
 
-void jau::cfmt::impl::append_integral64Simple(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
-    append_integralXXSimple<uint64_t>(dest, dest_maxlen, v, negative, opts);
+void jau::cfmt::impl::append_integral64Generic(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
+    append_integralXX<uint64_t>(dest, dest_maxlen, v, negative, opts, inject_dot);
 }
 void jau::cfmt::impl::append_integral64Radix10(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
     append_integralXXRadix10<uint64_t>(dest, dest_maxlen, v, negative, opts);
 }
 void jau::cfmt::impl::append_integral64RadixXX(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
     append_integralXXRadixXX<uint64_t>(dest, dest_maxlen, v, negative, opts, inject_dot);
+}
+void jau::cfmt::impl::append_integral64Simple(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const jau::cfmt::FormatOpts &opts) noexcept {
+    append_integralXXSimple<uint64_t>(dest, dest_maxlen, v, negative, opts);
 }
 
 bool jau::cfmt::impl::is_float_validF64(std::string &dest, const size_t dest_maxlen, const double value, const FormatOpts &opts) noexcept {

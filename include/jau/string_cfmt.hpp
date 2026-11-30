@@ -305,7 +305,7 @@ namespace jau::cfmt {
     /// Maximum net integral number decimal digits, up to uint64_t max() or int64_t min()
     constexpr inline size_t integral_max_digits10 = 20;
 
-    /// Maximum net integral or floating-point number string len w/o EOS, including all double presentations
+    /// Maximum net integral or floating-point number string len w/o EOS, including all double, 64-bit decimal, hexadecimal and octal presentations.
     constexpr inline uint32_t number_max_strlen = 32;
 
     /// Default floating-point precision, value 6
@@ -675,6 +675,7 @@ namespace jau::cfmt {
             }
         }
 
+        void append_integral64Generic(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const FormatOpts &opts, const bool inject_dot=false) noexcept;
         void append_integral64Radix10(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const FormatOpts &opts) noexcept;
         void append_integral64RadixXX(std::string &dest, const size_t dest_maxlen, uint64_t v, const bool negative, const FormatOpts &opts, const bool inject_dot=false) noexcept;
         // no width, nor precision, nor inject_dot
@@ -689,6 +690,7 @@ namespace jau::cfmt {
                 append_integral64RadixXX(dest, dest_maxlen, v, negative, opts);
             }
         }
+        void append_integral32Generic(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const FormatOpts &opts, const bool inject_dot=false) noexcept;
         void append_integral32Radix10(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const FormatOpts &opts) noexcept;
         void append_integral32RadixXX(std::string &dest, const size_t dest_maxlen, uint32_t v, const bool negative, const FormatOpts &opts, const bool inject_dot=false) noexcept;
         // no width, nor precision, nor inject_dot
