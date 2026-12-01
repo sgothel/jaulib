@@ -191,7 +191,7 @@ namespace jau::math {
             x = tmp;
         }
 
-        std::string toString() const noexcept { return jau::cfmt::format_h(jau::cfmt::number_max_strlen*2+2, "%?, %?", x, y); }
+        std::string toString() const noexcept { return jau::cfmt::format_h(jau::max_digits_64bit_num8_10_16_sep*2+2, "%?, %?", x, y); }
 
         /// Returns true if both components are zero
         constexpr bool is_zero() const noexcept {

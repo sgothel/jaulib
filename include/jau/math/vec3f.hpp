@@ -205,7 +205,7 @@ namespace jau::math {
             return *this;
         }
 
-        std::string toString() const noexcept { return jau::cfmt::format_h(jau::cfmt::number_max_strlen*3+4, "%?, %?, %?", x, y, z); }
+        std::string toString() const noexcept { return jau::cfmt::format_h(jau::max_digits_64bit_num8_10_16_sep*3+4, "%?, %?, %?", x, y, z); }
 
         /// Returns true if all component's absolute values are less than epsilon
         constexpr bool is_zero() const noexcept {

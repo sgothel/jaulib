@@ -206,6 +206,7 @@ void jau::cfmt::impl::append_rev(std::string &dest, const size_t dest_maxlen, st
     ::memset(d - space_left, ' ', space_left);
 }
 
+#if 0
 template<jau::req::unsigned_integer T>
 constexpr
 static uint32_t to_chars_len(T __value, uint32_t base = 10) noexcept {
@@ -222,6 +223,7 @@ static uint32_t to_chars_len(T __value, uint32_t base = 10) noexcept {
         n += 4;
     }
 }
+#endif
 
 template<jau::req::unsigned_integer T>
 constexpr_cxx23
@@ -367,7 +369,6 @@ static char * fill_chars_16_sep(char *end, T v, bool uppercase, const char separ
 // oct: 27: 17'7777'7777'7777'7777'7777
 // bin: 64: 1111111111111111111111111111111111111111111111111111111111111111
 // bin: 79: 1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111
-constexpr uint32_t number_max_strlen_big = 96; // includes binary presentation (up to 79 digits w/ separator)
 
 template<jau::req::unsigned_integer T>
 requires (sizeof(T) <= 8)
@@ -384,8 +385,8 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
     uint32_t digit_cnt=0;
     const uint32_t radix = opts.radix;
     const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
-    char buf_[number_max_strlen_big];
-    char * const buf_end = buf_ + number_max_strlen_big;
+    char buf_[max_digits_64bit_num2_8_10_16_sep];
+    char * const buf_end = buf_ + max_digits_64bit_num2_8_10_16_sep;
     char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
         buf_start = buf_end;
@@ -584,8 +585,8 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
 
     uint32_t digit_cnt=0;
     const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
-    char buf_[number_max_strlen];
-    char * const buf_end = buf_ + number_max_strlen;
+    char buf_[max_digits_64bit_num8_10_16_sep];
+    char * const buf_end = buf_ + max_digits_64bit_num8_10_16_sep;
     char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
         buf_start = buf_end;
@@ -726,8 +727,8 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
     uint32_t digit_cnt=0;
     const uint32_t radix = opts.radix;
     const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
-    char buf_[number_max_strlen_big];
-    char * const buf_end = buf_ + number_max_strlen_big;
+    char buf_[max_digits_64bit_num2_8_10_16_sep];
+    char * const buf_end = buf_ + max_digits_64bit_num2_8_10_16_sep;
     char * buf_start;
     if( opts.precision_set && opts.precision == 0 && jau::is_zero(v) ) [[unlikely]] {
         buf_start = buf_end;
@@ -922,8 +923,8 @@ static void append_integralXXSimple(std::string &dest, const size_t dest_maxlen,
     const char separator = is_set(opts.flags, flags_t::thousands) ? Config::default_thousand_separator : (char)0;
 
     // const uint32_t val_digits = opts.precision_set && opts.precision == 0 && jau::is_zero(v) ? 0 : jau::digits(v, radix);
-    char buf_[number_max_strlen_big];
-    char * const buf_end = buf_ + number_max_strlen_big;  // added separator
+    char buf_[max_digits_64bit_num2_8_10_16_sep];
+    char * const buf_end = buf_ + max_digits_64bit_num2_8_10_16_sep;  // added separator
     char * buf_start;
     size_t dest_len;
     {
@@ -1090,10 +1091,10 @@ void jau::cfmt::impl::append_floatF64(std::string &dest, const size_t dest_maxle
     typedef double float_type;  // enforce 64bit only double type (see below)
     // typedef jau::float_bytes_t<std::max(sizeof(ifloat_type), sizeof(double))> float_type;
 
-    char buf_[number_max_strlen];
+    char buf_[max_digits_64bit_num8_10_16_sep];
     char *d = buf_;
     const char *const d_start = d;
-    const char *const d_end = d + number_max_strlen;
+    const char *const d_end = d + max_digits_64bit_num8_10_16_sep;
     float_type diff = 0;
 
     // powers of 10
@@ -1325,7 +1326,7 @@ void jau::cfmt::impl::append_efloatF64(std::string &dest, const size_t dest_maxl
         {
             const size_t idx = dest.size();
             if (idx + 1 > dest_maxlen ||
-                !jau::reserve_append_string(dest, jau::min(idx + 1 + number_max_strlen, dest_maxlen) + 1, 1) // cap +EOS, not shrinking!
+                !jau::reserve_append_string(dest, jau::min(idx + 1 + max_digits_64bit_num8_10_16_sep, dest_maxlen) + 1, 1) // cap +EOS, not shrinking!
                )
             {
                 return;
@@ -1443,7 +1444,7 @@ void jau::cfmt::impl::append_afloatF64(std::string &dest, const size_t dest_maxl
         {
             const size_t idx = dest.size();
             if (idx + 1 > dest_maxlen ||
-                !jau::reserve_append_string(dest, jau::min(idx + 1 + number_max_strlen, dest_maxlen) + 1, 1)  // cap +EOS, not shrinking!
+                !jau::reserve_append_string(dest, jau::min(idx + 1 + max_digits_64bit_num8_10_16_sep, dest_maxlen) + 1, 1)  // cap +EOS, not shrinking!
                )
             {
                 return;

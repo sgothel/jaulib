@@ -26,6 +26,7 @@
 #define JAU_STRING_UTIL_HPP_
 
 #include <algorithm>
+#include <cctype>
 #include <concepts>
 #include <cstdarg>
 #include <cstddef>
@@ -59,6 +60,18 @@ namespace jau {
      *
      *  @{
      */
+
+    /// Maximum net integral number decimal digits w/o separator, up to uint64_t max() or int64_t min()
+    constexpr inline size_t max_digits_64bit_num10 = 24;
+
+    /// Maximum net integral or floating-point number string len w/o EOS, including double, 64-bit octal, decimal and hexadecimal presentations.
+    constexpr inline uint32_t max_digits_64bit_num8_10_16_sep = 32;
+
+    /// Maximum net integral or floating-point number string len w/o EOS, including double, 64-bit binary, octal, decimal and hexadecimal presentations.
+    constexpr uint32_t max_digits_64bit_num2_8_10_16_sep = 80;
+
+    /// Default floating-point precision, value 6
+    constexpr inline uint32_t default_float_precision = 6;
 
     inline bool is_ascii_code(int c) noexcept {
         return 0 != std::iscntrl(c) || 0 != std::isprint(c);
@@ -964,23 +977,22 @@ namespace jau {
      * @return the given string buffer for concatenation
      */
     template<std::integral value_type>
+    requires (sizeof(value_type) <= 8)
     std::string& appendIntString(std::string &dest, value_type val, const uint32_t radix,
                                  const LoUpCase capitalization = LoUpCase::lower,
                                  const PrefixOpt prefix = PrefixOpt::prefix,
                                  const uint32_t min_width = 0, const char separator = 0, const char padding = '0') noexcept
     {
         const size_t dest_start_len = dest.size();
-        uint32_t shift;
-        switch ( radix ) {
-            case 16: shift = 4; break;
-            case 10: shift = 0; break;
-            case 8:  shift = 3; break;
-            case 2:  shift = 1; break;
-            default: return dest;
-        }
         using unsigned_value_type = std::make_unsigned_t<value_type>;
         unsigned_value_type v = jau::unsigned_value( val );
-        const uint32_t val_digits = jau::digits<unsigned_value_type>(v, radix);
+        char buf_[jau::max_digits_64bit_num2_8_10_16_sep]; // number_max_strlen
+        std::to_chars_result tcr = std::to_chars(buf_, buf_+jau::max_digits_64bit_num2_8_10_16_sep, v, radix);
+        if( tcr.ec != std::errc()) {
+            return dest;
+        }
+        char * const buf_end = tcr.ptr;
+        const uint32_t val_digits = buf_end - buf_;
         const uint32_t sign_len = jau::is_positive(val) ? 0 : 1;
         const uint32_t prefix_len = (PrefixOpt::none == prefix || 10 == radix) ? 0 : (8 == radix ? 1 : 2);
         const uint32_t sep_gap = 10 == radix ? 3 : 4;
@@ -1017,8 +1029,7 @@ namespace jau {
         char *d = dest.data()+dest.size();
         *d = 0; // EOS (is reserved)
         {
-            const char *hex_array = LoUpCase::lower == capitalization ? HexadecimalArrayLow : HexadecimalArrayBig;
-            const unsigned_value_type mask = unsigned_value_type(radix - 1);  // ignored for radix 10
+            char * s = buf_end;
             uint32_t digit_cnt = 0, separator_idx = 0;
             while (d > d_start_num) [[likely]] {
                 if (separator_idx < sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
@@ -1030,12 +1041,10 @@ namespace jau {
                 }
                 if (digit_cnt >= val_digits) [[unlikely]] {
                     *(--d) = padding;
-                } else if (10 == radix) [[likely]] {
-                    *(--d) = '0' + (v % 10);
-                    v /= 10;
+                } else if(LoUpCase::lower == capitalization) {
+                    *(--d) = *(--s);
                 } else {
-                    *(--d) = hex_array[v & mask];
-                    v >>= shift;
+                    *(--d) = char( ::toupper(*(--s)) );
                 }
                 ++digit_cnt;
             }
@@ -1072,6 +1081,7 @@ namespace jau {
      * @return the string representation of the integral integer value with given radix
      */
     template<std::integral value_type>
+    requires (sizeof(value_type) <= 8)
     std::string to_string(value_type v, const uint32_t radix,
                           const LoUpCase capitalization = LoUpCase::lower,
                           const PrefixOpt prefix = PrefixOpt::prefix,
@@ -1090,16 +1100,23 @@ namespace jau {
      * @tparam value_type an integral integer type
      * @param dest the std::string to append to
      * @param val the unsigned integral integer value
-     * @param separator separator character for each decimal 3. Defaults to `'` for no separator.
+     * @param separator separator character for each decimal 3. Pass zero for no separator. Defaults to `'`.
      * @param min_width the minimum number of characters to be printed including sign. Add left space if sign+val-digits are shorter.
      * @return the given string buffer for concatenation
      */
     template<jau::req::integral value_type>
+    requires (sizeof(value_type) <= 8)
     std::string& appendDecString(std::string &dest, const value_type &val, const char separator = '\'', const uint32_t min_width = 0) noexcept {
         const size_t dest_start_len = dest.size();
         using unsigned_value_type = std::make_unsigned_t<value_type>;
         unsigned_value_type v = jau::unsigned_value( val );
-        const uint32_t val_digits = jau::digits10<unsigned_value_type>(v);
+        char buf_[jau::max_digits_64bit_num10]; // number_max_strlen
+        std::to_chars_result tcr = std::to_chars(buf_, buf_+jau::max_digits_64bit_num10, v, 10);
+        if( tcr.ec != std::errc()) {
+            return dest;
+        }
+        char * const buf_end = tcr.ptr;
+        const uint32_t val_digits = buf_end - buf_;
         const uint32_t sign_len = jau::is_positive(val) ? 0 : 1;
         constexpr uint32_t sep_gap = 3;
         const uint32_t sep_count = separator ? (val_digits - 1) / sep_gap : 0;
@@ -1117,6 +1134,7 @@ namespace jau {
         *d = 0; // EOS (is reserved)
         {
             uint32_t digit_cnt = 0, separator_idx = 0;
+            char * s = buf_end;
             while (d > d_start_num) [[likely]] {
                 if (separator_idx < sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
                     *(--d) = separator;
@@ -1125,8 +1143,7 @@ namespace jau {
                         break; // done
                     }
                 }
-                *(--d) = '0' + (v % 10);
-                v /= 10;
+                *(--d) = *(--s);
                 ++digit_cnt;
             }
         }
@@ -1143,11 +1160,12 @@ namespace jau {
      *
      * @tparam value_type an integral integer type
      * @param v the unsigned integral integer value
-     * @param separator separator character for each decimal 3. Defaults to `'` for no separator.
+     * @param separator separator character for each decimal 3. Pass zero for no separator. Defaults to `'`.
      * @param min_width the minimum number of characters to be printed including sign. Add left space if sign+val-digits are shorter.
      * @return the decimal string representation of the integral integer
      */
     template<jau::req::integral value_type>
+    requires (sizeof(value_type) <= 8)
     std::string to_decstring(const value_type &v, const char separator = '\'', const nsize_t min_width = 0) noexcept {
         std::string str;
         appendDecString(str, v, separator, min_width);

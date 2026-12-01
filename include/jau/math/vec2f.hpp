@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <iostream>
 #include "jau/string_cfmt.hpp"
+#include "jau/string_util.hpp"
 
 #include <jau/float_math.hpp>
 #include <jau/math/vecbase.hpp>
@@ -203,7 +204,7 @@ namespace jau::math {
             return *this;
         }
 
-        std::string toString() const noexcept { return jau::cfmt::format_h(jau::cfmt::number_max_strlen*2+2, "%?, %?", x, y); }
+        std::string toString() const noexcept { return jau::cfmt::format_h(jau::max_digits_64bit_num8_10_16_sep*2+2, "%?, %?", x, y); }
 
         /// Returns true if all component's absolute values are less than epsilon
         constexpr bool is_zero() const noexcept {

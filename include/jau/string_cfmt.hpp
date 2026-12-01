@@ -302,15 +302,6 @@ namespace jau::cfmt {
     /// `double` floating-point promotion type
     using floating_point_promotion = double;
 
-    /// Maximum net integral number decimal digits, up to uint64_t max() or int64_t min()
-    constexpr inline size_t integral_max_digits10 = 20;
-
-    /// Maximum net integral or floating-point number string len w/o EOS, including all double, 64-bit decimal, hexadecimal and octal presentations.
-    constexpr inline uint32_t number_max_strlen = 32;
-
-    /// Default floating-point precision, value 6
-    constexpr inline uint32_t default_float_precision = 6;
-
     /// Default string reserved capacity w/o EOS (511)
     constexpr inline size_t default_string_capacity = 511;
 

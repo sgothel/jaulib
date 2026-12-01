@@ -365,13 +365,13 @@ namespace jau {
          * @return
          */
         std::string toString(const bool show_double = false) const noexcept {
-            std::string r = jau_format_string_h(jau::cfmt::integral_max_digits10*2+1+(show_double?jau::cfmt::number_max_strlen:0), "%?/%?", num, denom);
+            std::string r = jau_format_string_h(jau::max_digits_64bit_num10*2+1+(show_double?jau::max_digits_64bit_num8_10_16_sep:0), "%?/%?", num, denom);
             if ( overflow ) {
                 jau::append_string(r, " O! ");
             } else if ( show_double ) {
                 const int precision = (int)std::max<size_t>(6, digits10(denom, false /* sign_is_digit */));
-                std::string fmt = jau::cfmt::format_h(jau::cfmt::integral_max_digits10 + 3, "%%.%df", precision);
-                std::string s = jau::cfmt::format_h(jau::cfmt::number_max_strlen, fmt, to_double());
+                std::string fmt = jau::cfmt::format_h(jau::max_digits_64bit_num10 + 3, "%%.%df", precision);
+                std::string s = jau::cfmt::format_h(jau::max_digits_64bit_num8_10_16_sep, fmt, to_double());
                 jau::append_string(r, s);
             }
             return r;
