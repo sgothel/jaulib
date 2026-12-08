@@ -400,112 +400,223 @@ namespace jau {
     }
 
     /**
-     * Returns the number of decimal digits of the given integral value number using std::log10<T>().<br>
-     * If sign_is_digit == true (default), treats a negative sign of value `x` as a digit.
-     * <pre>
-     * x < 0: 1 + (int) ( log10( -x ) ) + ( sign_is_digit ? 1 : 0 )
-     * x = 0: 1
-     * x > 0: 1 + (int) ( log10(  x ) )
-     * </pre>
-     * Implementation uses jau::invert_sign() to have a safe absolute value conversion, if required.
-     * <p>
-     * Convenience method, reusing precomputed sign of value to avoid redundant computations.
-     * </p>
-     * @tparam T an integral integer type
-     * @param x the integral integer
-     * @param x_sign the pre-determined sign of the given value x
-     * @param sign_is_digit if true and value is negative, adds one to result for sign. Defaults to true.
-     * @return digit count
+     * Returns the number of decimal digits of the given uint8_t value using integer non-branching sum.
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return decimal digit count
      */
-    template<std::integral T>
-    constexpr uint32_t digits10(const T x, const int x_sign, const bool sign_is_digit = true) noexcept {
-        if ( x_sign == 0 ) {
-            return 1;
-        }
-        if ( x_sign < 0 ) {
-            return 1 + static_cast<uint32_t>(std::log10<T>(invert_sign<T>(x))) + (sign_is_digit ? 1 : 0);
-        } else {
-            return 1 + static_cast<uint32_t>(std::log10<T>(x));
-        }
+    constexpr uint32_t digits10(uint8_t x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        // 2 cmov/setcc ops for uint8_t
+        return 1_u8 + (x >= 10_u8) + (x >= 100_u8) + (x >= 1'000_u8) + (x >= 10'000_u8);
     }
 
     /**
-     * Returns the number of decimal digits of the given integral value number using std::log10<T>().
-     * If sign_is_digit == true (default), treats a negative sign of value `x` as a digit.
-     * <pre>
-     * x < 0: 1 + (int) ( log10( -x ) ) + ( sign_is_digit ? 1 : 0 )
-     * x = 0: 1
-     * x > 0: 1 + (int) ( log10(  x ) )
-     * </pre>
-     * Implementation uses jau::invert_sign() to have a safe absolute value conversion, if required.
-     * @tparam T an integral integer type
-     * @param x the integral integer
-     * @param sign_is_digit if true and value is negative, adds one to result for sign. Default is true.
-     * @return digit count
+     * Returns the number of decimal digits of the given uint16_t value using integer non-branching sum.
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return decimal digit count
      */
-    template<std::integral T>
-    constexpr uint32_t digits10(const T x, const bool sign_is_digit) noexcept {
-        return digits10<T>(x, jau::sign<T>(x), sign_is_digit);
+    constexpr uint32_t digits10(uint16_t x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        // 4 cmov/setcc ops for uint16_t
+        return 1_u16 + (x >= 10_u16) + (x >= 100_u16) + (x >= 1'000_u16) + (x >= 10'000_u16);
     }
 
     /**
-     * Returns the number of decimal digits of the given signed integral value number using std::log10<T>()
-     * including a negative sign of value `x` as a digit.
-     * <pre>
-     * x < 0: 1 + (int) ( log10( -x ) ) + 1
-     * x = 0: 1
-     * x > 0: 1 + (int) ( log10(  x ) )
-     * </pre>
-     * Implementation uses jau::invert_sign() to have a safe absolute value conversion, if required.
+     * Returns the number of decimal digits of the given uint32_t value using integer non-branching sum.
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return decimal digit count
+     */
+    constexpr uint32_t digits10(uint32_t x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        // 9 cmov/setcc ops for uint32_t
+        return 1_u32 + (x >= 10_u32) + (x >= 100_u32) + (x >= 1'000_u32) + (x >= 10'000_u32)
+            + (x >= 100'000_u32) + (x >= 1'000'000_u32) + (x >= 10'000'000_u32)
+            + (x >= 100'000'000_u32) + (x >= 1'000'000'000_u32);
+    }
+
+    /**
+     * Returns the number of decimal digits of the given uint64_t value using integer non-branching sum.
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return decimal digit count
+     */
+    constexpr uint32_t digits10(uint64_t x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        return x < 10'000'000'000_u64
+         ? digits10(static_cast<std::uint32_t>(x)) // 1..10 digits
+         : 10_u32 + digits10(static_cast<std::uint32_t>(x / 10'000'000'000_u64)); // x/1e10 < 2^32: single 64-bit multiply + shift
+    }
+
+    /**
+     * Returns the number of decimal digits of the given signed integral value using integer non-branching sum.
      * @tparam T a signed integral integer type
      * @param x the signed integral integer
-     * @return digit count
+     * @param sign_is_digit if true (default), adds 1 if value is negative.
+     * @return decimal digit count
      */
     template<jau::req::signed_integral T>
-    constexpr uint32_t digits10(const T x) noexcept {
-        return digits10<T>(x, jau::sign<T>(x), true /*sign_is_digit*/);
+    requires(sizeof(T) <= sizeof(int64_t))
+    constexpr uint32_t digits10(T x, bool sign_is_digit=true) noexcept {
+        using namespace jau::int_literals;
+        using U = std::make_unsigned_t<T>;
+        if ( x >= 0 ) {
+            return digits10(static_cast<U>(x));
+        } else {
+            return digits10(static_cast<U>( invert_sign(x) )) + (sign_is_digit ? 1_u32 : 0_u32);
+        }
     }
 
     /**
-     * Returns the number of decimal digits of the given unsigned integral value number using std::log10<T>().
-     * <pre>
-     * x = 0: 1
-     * x > 0: 1 + (int) ( log10(  x ) )
-     * </pre>
-     * Implementation uses jau::invert_sign() to have a safe absolute value conversion, if required.
+     * Returns the number of hexadecimal digits of the given unsigned integral value using integer non-branching bit_width, add and shift.
      * @tparam T an unsigned integral integer type
      * @param x the unsigned integral integer
-     * @return digit count
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return hexadecimal digit count
      */
     template<jau::req::unsigned_integral T>
-    constexpr uint32_t digits10(const T x) noexcept {
-        if ( x == 0 ) {
-            return 1;
-        }
-        return 1 + static_cast<uint32_t>(std::log10<T>(x));
+    constexpr uint32_t digits16(T x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        return std::max<uint32_t>(1_u32, (static_cast<uint32_t>(std::bit_width(x)) + 3_u32) >> 2_u32);
     }
 
     /**
-     * Returns the number of digits of the given unsigned integral value number and
-     * the given radix.
-     * @tparam T an integral unsigned integer type
-     * @param x the integral integer
-     * @param radix base of the number system, e.g. 2 binary, 8 octal, 10 decimal,
-     * 16 hexadecimal, ..
-     * @return digit count
+     * Returns the number of hexadecimal digits of the given signed integral value using integer non-branching bit_width, add and shift.
+     * @tparam T a signed integral integer type
+     * @param x the signed integral integer
+     * @param sign_is_digit if true (default), adds 1 if value is negative.
+     * @return hexadecimal digit count
+     */
+    template<jau::req::signed_integral T>
+    constexpr uint32_t digits16(T x, bool sign_is_digit=true) noexcept {
+        using namespace jau::int_literals;
+        using U = std::make_unsigned_t<T>;
+        if ( x >= 0 ) {
+            return digits16<U>(static_cast<U>(x));
+        } else {
+            return digits16<U>(static_cast<U>( invert_sign(x) )) + (sign_is_digit ? 1_u32 : 0_u32);
+        }
+    }
+
+    /**
+     * Returns the number of octal digits of the given unsigned integral value using integer non-branching bit_width, add and multiply-shift.
+     * @tparam T an unsigned integral integer type
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return octal digit count
      */
     template<jau::req::unsigned_integral T>
-    constexpr uint32_t digits(const T x, const uint32_t radix) noexcept {
-        if ( x == 0 ) {
-            return 1;
+    constexpr uint32_t digits8(T x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        // `bw / 3_u32` -> multiply-shift, i.e. `(bw + 2) * 0xAAAB_u32 >> 17`
+        return std::max<uint32_t>(1_u32, (static_cast<uint32_t>(std::bit_width(x)) + 2_u32) / 3_u32);
+    }
+
+    /**
+     * Returns the number of octal digits of the given signed integral value using integer non-branching bit_width, add and multiply-shift.
+     * @tparam T a signed integral integer type
+     * @param x the signed integral integer
+     * @param sign_is_digit if true (default), adds 1 if value is negative.
+     * @return octal digit count
+     */
+    template<jau::req::signed_integral T>
+    constexpr uint32_t digits8(T x, bool sign_is_digit=true) noexcept {
+        using namespace jau::int_literals;
+        using U = std::make_unsigned_t<T>;
+        if ( x >= 0 ) {
+            return digits8<U>(static_cast<U>(x));
+        } else {
+            return digits8<U>(static_cast<U>( invert_sign(x) )) + (sign_is_digit ? 1_u32 : 0_u32);
         }
+    }
+
+    /**
+     * Returns the number of binary digits of the given unsigned integral value using integer non-branching bit_width.
+     * @tparam T an unsigned integral integer type
+     * @param x the unsigned integral integer
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return binary digit count
+     */
+    template<jau::req::unsigned_integral T>
+    constexpr uint32_t digits2(const T x, [[maybe_unused]] bool sign_is_digit=false) noexcept {
+        using namespace jau::int_literals;
+        return std::max<uint32_t>(1_u32, std::bit_width(x));
+    }
+
+    /**
+     * Returns the number of binary digits of the given signed integral value using integer non-branching bit_width.
+     * @tparam T a signed integral integer type
+     * @param x the signed integral integer
+     * @param sign_is_digit if true (default), adds 1 if value is negative.
+     * @return binary digit count
+     */
+    template<jau::req::signed_integral T>
+    constexpr uint32_t digits2(T x, bool sign_is_digit=true) noexcept {
+        using namespace jau::int_literals;
+        using U = std::make_unsigned_t<T>;
+        if ( x >= 0 ) {
+            return digits2<U>(static_cast<U>(x));
+        } else {
+            return digits2<U>(static_cast<U>( invert_sign(x) )) + (sign_is_digit ? 1_u32 : 0_u32);
+        }
+    }
+
+    /**
+     * Returns the number of digits of the given unsigned integral value number and the given radix.
+     *
+     * Implementation uses high-performance integer versions for radix 2, 8, 10 and 16. Otherwise log10.
+     *
+     * @tparam T an unsigned integral integer type
+     * @param x the unsigned integral integer
+     * @param radix base of the number system, e.g. 2 binary, 8 octal, 10 decimal, 16 hexadecimal, ..
+     * @param sign_is_digit defaults to false, non-functional for unsigned types but exists to match signed template overload.
+     * @return digit count in given radix presentation
+     */
+    template<jau::req::unsigned_integral T>
+    requires(sizeof(T) <= sizeof(uint64_t))
+    constexpr uint32_t digits(const T x, const uint32_t radix, [[maybe_unused]] bool sign_is_digit=false) noexcept {
         switch ( radix ) {
             case 2:
-                return 1 + static_cast<uint32_t>(std::log2<T>(x));
+                return digits2(x);
+            case 8:
+                return digits8(x);
             case 10:
-                return 1 + static_cast<uint32_t>(std::log10<T>(x));
+                return digits10(x);
+            case 16:
+                return digits16(x);
             default:
                 return 1 + static_cast<uint32_t>(std::log10<T>(x) / std::log10<T>(radix));
+        }
+    }
+
+    /**
+     * Returns the number of digits of the given signed integral value number and the given radix.
+     *
+     * Implementation uses high-performance integer versions for radix 2, 8, 10 and 16. Otherwise log10.
+     *
+     * @tparam T a signed integral integer type
+     * @param x the signed integral integer
+     * @param radix base of the number system, e.g. 2 binary, 8 octal, 10 decimal, 16 hexadecimal, ..
+     * @param sign_is_digit if true (default), adds 1 if value is negative.
+     * @return digit count in given radix presentation
+     */
+    template<jau::req::signed_integral T>
+    requires(sizeof(T) <= sizeof(int64_t))
+    constexpr uint32_t digits(const T x, const uint32_t radix, bool sign_is_digit=true) noexcept {
+        using namespace jau::int_literals;
+        switch ( radix ) {
+            case 2:
+                return digits2(x, sign_is_digit);
+            case 8:
+                return digits8(x, sign_is_digit);
+            case 10:
+                return digits10(x, sign_is_digit);
+            case 16:
+                return digits16(x, sign_is_digit);
+            default:
+                return 1 + static_cast<uint32_t>(std::log10<T>(x) / std::log10<T>(radix)) + (sign_is_digit ? 1_u32 : 0_u32);
         }
     }
 
