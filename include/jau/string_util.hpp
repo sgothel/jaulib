@@ -274,7 +274,7 @@ namespace jau {
      * @param s the string to be resized
      * @param new_capacity the new capacity to reserve. Must be at least new_size+1 to explicitly cover EOS.
      * @param append_count the number of `append_char` to add, clipped to new_capacity-s.size().
-     * @param append_char the char to add, defaults to ` `
+     * @param append_char the char to add, defaults to <code>&nbsp;</code> (space)
      * @return true if no exception has been caught, otherwise false
      */
     template<string_resize_and_overwrite_any T>
@@ -294,7 +294,7 @@ namespace jau {
      * @param s the string to be resized
      * @param new_capacity the new capacity to reserve. Must be at least new_size+1 to cover EOS.
      * @param append_count the number of `append_char` to add, clipped to new_capacity-s.size().
-     * @param append_char the char to add, defaults to ` `
+     * @param append_char the char to add, defaults to <code>&nbsp;</code> (space)
      * @return true if no exception has been caught, otherwise false
      */
     template<jau::req::string_type T>
@@ -316,7 +316,7 @@ namespace jau {
      *
      * @param s the string to be resized
      * @param append_count the number of `append_char` to add.
-     * @param append_char the char to add, defaults to ` `
+     * @param append_char the char to add, defaults to <code>&nbsp;</code> (space)
      * @return true if no exception has been caught, otherwise false
      */
     CXX_ALWAYS_INLINE
