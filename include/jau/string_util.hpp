@@ -99,10 +99,7 @@ namespace jau {
     }
 
     /// Returns true if given char `c` matches the char symbol range with the radix 16, 10 (default), 8 or 2
-    constexpr bool is_digit(const char c, const uint32_t radix=10, const char separator = 0) noexcept {
-        if( separator && separator == c ) {
-            return true;
-        }
+    constexpr bool is_digit(const char c, const uint32_t radix) noexcept {
         switch (radix) {
             case 16:
                 return ('0' <= c && c <= '9')
@@ -118,6 +115,13 @@ namespace jau {
                 break;
         }
         return false;
+    }
+    /// Returns true if given char `c` matches the char symbol range with the radix 16, 10 (default), 8 or 2
+    constexpr bool is_digit(const char c, const uint32_t radix, const char separator) noexcept {
+        if( separator && separator == c ) {
+            return true;
+        }
+        return is_digit(c, radix);
     }
     /// Returns digit value of given char `c` matching the radix 16, 10, 8 or 2, `-1` on no match
     constexpr int32_t digit(const uint8_t c, const uint32_t radix=10) noexcept {
@@ -890,15 +894,15 @@ namespace jau {
         std::string_view::const_iterator str_begin = str.cbegin();
         std::string_view::const_iterator str_end = str.cend();
         std::string_view::const_iterator begin = str_begin; // begin of digits
-        value_type sign = 1;
+        int sign = 1;
 
         // consume leading whitespace
-        while( begin < str_end && jau::is_space(*begin)) { ++begin; }
+        while (begin < str_end && jau::is_space(*begin)) { ++begin; }
         // sign
-        if (begin < str_end ) {
+        if (begin < str_end) {
             if (*begin == '-') {
                 if constexpr (std::is_unsigned_v<value_type>) {
-                    return { .s = size_t(begin-str_begin), .b = false }; // invalid
+                    return { .s = size_t(begin - str_begin), .b = false }; // invalid
                 }
                 sign = -1;
                 ++begin;
@@ -907,51 +911,62 @@ namespace jau {
             }
         }
         // prefix
-        if( 16 == radix && begin < str_end-1 ) {
-            if ( *begin == '0' && (*(begin+1) == 'x' || *(begin+1) == 'X') ) {
-                begin+=2;
+        if (16 == radix && begin < str_end - 1) {
+            if (*begin == '0' && (*(begin + 1) == 'x' || *(begin + 1) == 'X')) {
+                begin += 2;
             }
-        } else if( 8 == radix && begin < str_end ) {
-            if ( *begin == '0' ) {
-                begin+=1;
+        } else if (8 == radix && begin < str_end) {
+            if (*begin == '0') {
+                begin += 1;
             }
-        } else if( 2 == radix && begin < str_end-1 ) {
-            if ( *begin == '0' && *(begin+1) == 'b' ) {
-                begin+=2;
+        } else if (2 == radix && begin < str_end - 1) {
+            if (*begin == '0' && *(begin + 1) == 'b') {
+                begin += 2;
             }
         }
         if (begin == str_end || !jau::is_digit(*begin, radix, separator)) {
-            return { .s = size_t(begin-str_begin), .b = false }; // no number (empty or no digit)
+            return { .s = size_t(begin - str_begin), .b = false }; // no number (empty or no digit)
         }
 
         std::string_view::const_iterator end = begin;
-        while( end < str_end && jau::is_digit(*end, radix, separator)) { ++end; } // position to last digit, ignore tail
-        const size_t len = end-str_begin; // consumed length w/o tail
-        std::string_view::const_iterator iter = end;
+        while (end < str_end && jau::is_digit(*end, radix, separator)) { ++end; } // position to last digit, ignore tail
 
-        value_type multiplier = 1;
-        while( iter > begin ) {
-            const int32_t d = digit(*(--iter), radix);
-            if ( 0 > d ) {
-                continue; // skip seperator
+        const size_t len = end - str_begin; // consumed char length w/o tail
+        using U = std::make_unsigned_t<value_type>;
+        const U limit = std::is_unsigned_v<value_type> ?
+                            static_cast<U>(std::numeric_limits<value_type>::max()) :
+                            static_cast<U>(std::numeric_limits<value_type>::max()) + (sign<0 ? U(1) : U(0));
+        const U uradix = static_cast<U>(radix);
+
+        U sum = 0;
+        for (auto iter = begin; iter < end; ++iter) {
+            const int32_t d = digit(*iter, radix);
+            if (0 > d) {
+                continue; // skip separator
             }
-            const value_type sum = d * multiplier * sign;
-            if( sign > 0 && result > std::numeric_limits<value_type>::max() - sum ) {
-                // overflow
+            const U ud = static_cast<U>(d);
+            if (sum > (limit - ud) / uradix) {
+                // overflow: sum * uradix + ud > limit
                 return { .s = len, .b = false };
             }
-            if constexpr (std::is_signed_v<value_type>) {
-                if( sign < 0 && result < std::numeric_limits<value_type>::min() - sum ) {
-                    // underflow
-                    return { .s = len, .b = false };
-                }
-            }
-            result += sum;
-            multiplier *= radix;
+            sum = sum * uradix + ud;
         }
-        // consume tailing whitespace
-        while( end < str_end && jau::is_space(*end)) { ++end; }
-        return { .s = size_t(end-str_begin), .b = true };
+
+        if constexpr (std::is_unsigned_v<value_type>) {
+            result = sum;
+        } else {
+            if (sign > 0 ) {
+                result = static_cast<value_type>(sum);
+            } else if (sum == limit) {
+                result = std::numeric_limits<value_type>::min();
+            } else {
+                result = -static_cast<value_type>(sum);
+            }
+        }
+
+        // consume trailing whitespace
+        while (end < str_end && jau::is_space(*end)) { ++end; }
+        return { .s = size_t(end - str_begin), .b = true };
     }
     /// See fromIntString
     template<std::integral value_type>

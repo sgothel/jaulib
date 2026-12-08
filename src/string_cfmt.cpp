@@ -206,25 +206,6 @@ void jau::cfmt::impl::append_rev(std::string &dest, const size_t dest_maxlen, st
     ::memset(d - space_left, ' ', space_left);
 }
 
-#if 0
-template<jau::req::unsigned_integer T>
-constexpr
-static uint32_t to_chars_len(T __value, uint32_t base = 10) noexcept {
-    uint32_t n = 1;
-    const uint32_t b2 = base * base;
-    const uint32_t b3 = b2 * base;
-    const uint32_t b4 = b3 * base;
-    for (;;) {
-        if (__value < base) return n;
-        if (__value < b2) return n + 1;
-        if (__value < b3) return n + 2;
-        if (__value < b4) return n + 3;
-        __value /= b4;
-        n += 4;
-    }
-}
-#endif
-
 template<jau::req::unsigned_integer T>
 constexpr_cxx23
 static char* fill_chars_2or8(char *end, T v, const uint32_t radix) noexcept {
@@ -361,14 +342,6 @@ static char * fill_chars_16_sep(char *end, T v, bool uppercase, const char separ
     }
     return end;
 }
-
-// max_digits10: double: 17, float 9
-// dec: 20: 18446744073709551615 (0xffffffffffffffff)
-// dec: 26: 18'446'744'073'709'551'615 (0xffff'ffff'ffff'ffff)
-// oct: 22: 1777777777777777777777
-// oct: 27: 17'7777'7777'7777'7777'7777
-// bin: 64: 1111111111111111111111111111111111111111111111111111111111111111
-// bin: 79: 1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111
 
 template<jau::req::unsigned_integer T>
 requires (sizeof(T) <= 8)

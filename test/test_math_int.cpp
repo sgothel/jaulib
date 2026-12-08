@@ -340,3 +340,44 @@ TEST_CASE("Int Math Test 22", "[log2,log2_byteshift][arithmetic][math]") {
     REQUIRE(0 == jau::log2_byteshift(256+8));
 }
 
+// max_digits10: double: 17, float 9
+// dec: 20: 18446744073709551615 (0xffffffffffffffff)
+// dec: 26: 18'446'744'073'709'551'615 (0xffff'ffff'ffff'ffff)
+// oct: 22: 1777777777777777777777
+// oct: 27: 17'7777'7777'7777'7777'7777
+// bin: 64: 1111111111111111111111111111111111111111111111111111111111111111
+// bin: 79: 1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111'1111
+
+#if 0
+static constexpr size_t a0 = std::numeric_limits<uint64_t>::max();
+static constexpr size_t a1 = std::numeric_limits<uint64_t>::digits;
+static constexpr size_t a2 = std::numeric_limits<uint64_t>::digits10;
+static constexpr size_t a3 = std::numeric_limits<uint64_t>::max_digits10;
+static constexpr size_t a5 = jau::digits10(std::numeric_limits<uint64_t>::max());
+
+// -9223372036854775808 (0x8000000000000000)
+static constexpr int64_t b0 = std::numeric_limits<int64_t>::min();
+static constexpr size_t b5 = jau::digits10(std::numeric_limits<int64_t>::min());
+
+// -9223372036854775808 (0x8000000000000000)
+//  9223372036854775807
+// 20
+static constexpr int64_t b0 = std::numeric_limits<int64_t>::min();
+static constexpr size_t b5 = jau::digits10(std::numeric_limits<int64_t>::min());
+#endif
+static constexpr int64_t b0 = std::numeric_limits<int64_t>::min();
+static constexpr int64_t b1 = std::numeric_limits<int64_t>::max();
+
+TEST_CASE("Int Math Test 31", "[digits][arithmetic][math]") {
+    REQUIRE(std::numeric_limits<uint64_t>::digits10+1 == jau::digits(std::numeric_limits<uint64_t>::max(), 10));
+    REQUIRE(std::numeric_limits< int64_t>::digits10+1 == jau::digits(std::numeric_limits< int64_t>::max(), 10));
+    REQUIRE(std::numeric_limits< int64_t>::digits10+2 == jau::digits(std::numeric_limits< int64_t>::min(), 10));
+}
+
+static_assert(std::numeric_limits<uint64_t>::digits10+1 == jau::digits10(std::numeric_limits<uint64_t>::max()));
+static_assert(std::numeric_limits< int64_t>::digits10+1 == jau::digits10(std::numeric_limits< int64_t>::max()));
+static_assert(std::numeric_limits< int64_t>::digits10+2 == jau::digits10(std::numeric_limits< int64_t>::min()));
+
+static_assert(std::numeric_limits<uint64_t>::digits10+1 == jau::digits(std::numeric_limits<uint64_t>::max(), 10));
+static_assert(std::numeric_limits< int64_t>::digits10+1 == jau::digits(std::numeric_limits< int64_t>::max(), 10));
+static_assert(std::numeric_limits< int64_t>::digits10+2 == jau::digits(std::numeric_limits< int64_t>::min(), 10));

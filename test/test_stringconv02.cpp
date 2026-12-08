@@ -73,17 +73,32 @@ struct DataFromTo01 {
 } // anon-ns
 
 TEST_CASE( "Test 01 - from_chars()", "[jau][string][toBitString]" ) {
+    using namespace jau::int_literals;
     {
         int64_t v;
         REQUIRE(false == jau::fromIntString(v, "").b ); // empty
         REQUIRE(true == jau::fromIntString(v, " 123").b ); // leading space
+        REQUIRE(123 == v);
         REQUIRE(true == jau::fromIntString(v, "123  ").b ); // space tail OK
         REQUIRE(123 == v);
         REQUIRE(false == jau::fromIntString(v, "XXDK123").b ); // leading garbage
         REQUIRE(true == jau::fromIntString(v, "123SJKXNC").b ); // garbage tail OK
         REQUIRE(123 == v);
-        REQUIRE(false == jau::fromIntString(v, "-9223372036854775808888888").b ); // underflow
-        REQUIRE(false == jau::fromIntString(v, "9223372036854775808888888").b );  // overflow
+
+        REQUIRE(true  == jau::fromIntString(v,  "9223372036854775807").b );  // OK
+        REQUIRE(std::numeric_limits<int64_t>::max() == v);
+        CHECK(false == jau::fromIntString(v,  "9223372036854775808").b );  // overflow
+        REQUIRE(0 == v);
+
+        REQUIRE(true  == jau::fromIntString(v, "-9223372036854775808").b ); // OK
+        REQUIRE(std::numeric_limits<int64_t>::min() == v);
+        CHECK(false == jau::fromIntString(v, "-9223372036854775809").b ); // underflow
+        REQUIRE(0 == v);
+    }
+    {
+        uint64_t v;
+        REQUIRE(true  == jau::fromIntString(v, "18446744073709551615").b ); // OK
+        REQUIRE(false == jau::fromIntString(v, "18446744073709551616").b ); // overflow
     }
     {
         testToFrom<int64_t>(__LINE__, -1, "-1", "-1");
