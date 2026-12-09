@@ -207,143 +207,6 @@ void jau::cfmt::impl::append_rev(std::string &dest, const size_t dest_maxlen, st
 }
 
 template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char* fill_chars_2or8(char *end, T v, const uint32_t radix) noexcept {
-    constexpr char digits[9] = "01234567";
-    const T mask = radix - 1u;
-    const uint32_t shift = radix == 2 ? 1 : 3;
-    do {
-        *(--end) = digits[v & mask];
-        v >>= shift;
-    } while (v);
-    return end;
-}
-
-template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char* fill_chars_2or8_sep(char *end, T v, const uint32_t radix, const char separator, uint32_t &digit_count) noexcept {
-    constexpr char digits[9] = "01234567";
-    const T mask = radix - 1u;
-    const T group = radix == 2 ? 0b1000 : 01000;
-    const uint32_t shift = radix == 2 ? 1 : 3;
-
-    *(--end) = digits[v & mask];
-    v >>= shift;
-    digit_count = 1;
-    while( v >= group ) {
-        *(--end) = digits[v  & mask];
-        *(--end) = digits[(v >>= shift) & mask];
-        *(--end) = digits[(v >>= shift) & mask];
-        *(--end) = separator;
-        *(--end) = digits[(v >>= shift) & mask];
-        v >>= shift;
-        digit_count += 4;
-    }
-    while( v ) {
-        *(--end) = digits[v & mask];
-        v >>= shift;
-        ++digit_count;
-    }
-    return end;
-}
-
-constexpr char Digits10_2x[201] =
-    "0001020304050607080910111213141516171819"
-    "2021222324252627282930313233343536373839"
-    "4041424344454647484950515253545556575859"
-    "6061626364656667686970717273747576777879"
-    "8081828384858687888990919293949596979899";
-
-template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char* fill_chars_10(char *end, T v) noexcept {
-    while (v >= 100u) {
-        const T num = (v % 100u) * 2u;
-        v /= 100u;
-        *(--end) = Digits10_2x[num + 1u];
-        *(--end) = Digits10_2x[num];
-    }
-    if (v >= 10u) {
-        const T num = v * 2u;
-        *(--end) = Digits10_2x[num + 1u];
-        *(--end) = Digits10_2x[num];
-    } else {
-        *(--end) = '0' + v;
-    }
-    return end;
-}
-
-template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char* fill_chars_10_sep(char *end, T v, const char separator, uint32_t &digit_count) noexcept {
-    *(--end) = char('0' + (v % 10u));
-    v /= 10u;
-    digit_count = 1;
-    while( v >= 100u ) {
-        const T num = (v % 100u) * 2u;
-        v /= 100u;
-        *(--end) = Digits10_2x[num + 1u];
-        *(--end) = Digits10_2x[num];
-        *(--end) = separator;
-        *(--end) = char('0' + (v % 10u));
-        v /= 10u;
-        digit_count += 3;
-    }
-    if (v >= 10) {
-        const T num = v * 2u;
-        *(--end) = Digits10_2x[num + 1u];
-        *(--end) = Digits10_2x[num];
-        digit_count += 2;
-    } else if (v >= 1) {
-        *(--end) = char('0' + (v % 10u));
-        digit_count += 1;
-    }
-    return end;
-}
-
-template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char * fill_chars_16(char *end, T v, bool uppercase) noexcept {
-    const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
-    while (v >= 0x100) {
-        *(--end) = digits[v       & 0xF];
-        *(--end) = digits[(v>>=4) & 0xF];
-        v>>=4;
-    }
-    if (v >= 0x10) {
-        *(--end) = digits[v & 0xF];
-        *(--end) = digits[(v>>=4)];
-    } else {
-        *(--end) = digits[v];
-    }
-    return end;
-}
-
-template<jau::req::unsigned_integer T>
-constexpr_cxx23
-static char * fill_chars_16_sep(char *end, T v, bool uppercase, const char separator, uint32_t &digit_count) noexcept {
-    const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
-    *(--end) = digits[v & 0xF];
-    v >>= 4;
-    digit_count = 1;
-    while( v >= 0x1000 ) {
-        *(--end) = digits[v         & 0xF];
-        *(--end) = digits[(v >>= 4) & 0xF];
-        *(--end) = digits[(v >>= 4) & 0xF];
-        *(--end) = separator;
-        *(--end) = digits[(v >>= 4) & 0xF];
-        v >>= 4;
-        digit_count += 4;
-    }
-    while( v ) {
-        *(--end) = digits[v & 0xF];
-        v >>= 4;
-        ++digit_count;
-    }
-    return end;
-}
-
-template<jau::req::unsigned_integer T>
 requires (sizeof(T) <= 8)
 CXX_ALWAYS_INLINE
 static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, const bool negative, const jau::cfmt::FormatOpts &opts, const bool inject_dot) noexcept {
@@ -366,21 +229,21 @@ static void append_integralXX(std::string &dest, const size_t dest_maxlen, T v, 
     } else {
         if (10 == radix) [[likely]] {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_10(buf_end, v);
+                buf_start = jau::impl::fill_chars_10(buf_end, v);
             } else {
-                buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_10_sep(buf_end, v, separator, digit_cnt);
             }
         } else if (16 == radix) {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+                buf_start = jau::impl::fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
             } else {
-                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
             }
         } else {
             if (!separator) {
-                buf_start = fill_chars_2or8(buf_end, v, radix);
+                buf_start = jau::impl::fill_chars_2or8(buf_end, v, radix);
             } else {
-                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
             }
         }
         assert(buf_start > buf_);
@@ -565,9 +428,9 @@ static void append_integralXXRadix10(std::string &dest, const size_t dest_maxlen
         buf_start = buf_end;
     } else {
         if (!separator) [[likely]] {
-            buf_start = fill_chars_10(buf_end, v);
+            buf_start = jau::impl::fill_chars_10(buf_end, v);
         } else {
-            buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+            buf_start = jau::impl::fill_chars_10_sep(buf_end, v, separator, digit_cnt);
         }
         assert(buf_start>=buf_);
         buf_start = buf_end - std::min(added_maxlen, uint32_t(buf_end - buf_start));
@@ -708,15 +571,15 @@ static void append_integralXXRadixXX(std::string &dest, const size_t dest_maxlen
     } else {
         if (16 == radix) [[likely]] {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+                buf_start = jau::impl::fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
             } else {
-                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
             }
         } else {
             if (!separator) {
-                buf_start = fill_chars_2or8(buf_end, v, radix);
+                buf_start = jau::impl::fill_chars_2or8(buf_end, v, radix);
             } else {
-                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
             }
         }
         assert(buf_start>buf_);
@@ -903,21 +766,21 @@ static void append_integralXXSimple(std::string &dest, const size_t dest_maxlen,
     {
         if (10 == radix) [[likely]] {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_10(buf_end, v);
+                buf_start = jau::impl::fill_chars_10(buf_end, v);
             } else {
-                buf_start = fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_10_sep(buf_end, v, separator, digit_cnt);
             }
         } else if (16 == radix) {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
+                buf_start = jau::impl::fill_chars_16(buf_end, v, is_set(opts.flags, flags_t::uppercase));
             } else {
-                buf_start = fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_16_sep(buf_end, v, is_set(opts.flags, flags_t::uppercase), separator, digit_cnt);
             }
         } else {
             if (!separator) [[likely]] {
-                buf_start = fill_chars_2or8(buf_end, v, radix);
+                buf_start = jau::impl::fill_chars_2or8(buf_end, v, radix);
             } else {
-                buf_start = fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
+                buf_start = jau::impl::fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
             }
         }
         assert(buf_start >= buf_);

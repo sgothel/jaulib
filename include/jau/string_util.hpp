@@ -974,6 +974,151 @@ namespace jau {
         return fromIntString(result, std::string_view(str, str_len), radix, separator);
     }
 
+    namespace impl {
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char* fill_chars_2or8(char *end, T v, const uint32_t radix) noexcept {
+            // end must point to the end of char[max_digits_64bit_num2_8_10_16_sep]
+            constexpr char digits[9] = "01234567";
+            const T mask = radix - 1u;
+            const uint32_t shift = radix == 2 ? 1 : 3;
+            do {
+                *(--end) = digits[v & mask];
+                v >>= shift;
+            } while (v);
+            return end;
+        }
+
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char* fill_chars_2or8_sep(char *end, T v, const uint32_t radix, const char separator, uint32_t &digit_count) noexcept {
+            // end must point to the end of char[max_digits_64bit_num2_8_10_16_sep]
+            constexpr char digits[9] = "01234567";
+            const T mask = radix - 1u;
+            const T group = radix == 2 ? 0b1000 : 01000;
+            const uint32_t shift = radix == 2 ? 1 : 3;
+
+            *(--end) = digits[v & mask];
+            v >>= shift;
+            digit_count = 1;
+            while( v >= group ) {
+                *(--end) = digits[v  & mask];
+                *(--end) = digits[(v >>= shift) & mask];
+                *(--end) = digits[(v >>= shift) & mask];
+                *(--end) = separator;
+                *(--end) = digits[(v >>= shift) & mask];
+                v >>= shift;
+                digit_count += 4;
+            }
+            while( v ) {
+                *(--end) = digits[v & mask];
+                v >>= shift;
+                ++digit_count;
+            }
+            return end;
+        }
+
+        inline constexpr char Digits10_2x[201] =
+            "0001020304050607080910111213141516171819"
+            "2021222324252627282930313233343536373839"
+            "4041424344454647484950515253545556575859"
+            "6061626364656667686970717273747576777879"
+            "8081828384858687888990919293949596979899";
+
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char* fill_chars_10(char *end, T v) noexcept {
+            // end must point to the end of char[max_digits_64bit_num10]
+            while (v >= 100u) {
+                const T num = (v % 100u) * 2u;
+                v /= 100u;
+                *(--end) = Digits10_2x[num + 1u];
+                *(--end) = Digits10_2x[num];
+            }
+            if (v >= 10u) {
+                const T num = v * 2u;
+                *(--end) = Digits10_2x[num + 1u];
+                *(--end) = Digits10_2x[num];
+            } else {
+                *(--end) = '0' + v;
+            }
+            return end;
+        }
+
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char* fill_chars_10_sep(char *end, T v, const char separator, uint32_t &digit_count) noexcept {
+            // end must point to the end of char[max_digits_64bit_num8_10_16_sep]
+            *(--end) = char('0' + (v % 10u));
+            v /= 10u;
+            digit_count = 1;
+            while( v >= 100u ) {
+                const T num = (v % 100u) * 2u;
+                v /= 100u;
+                *(--end) = Digits10_2x[num + 1u];
+                *(--end) = Digits10_2x[num];
+                *(--end) = separator;
+                *(--end) = char('0' + (v % 10u));
+                v /= 10u;
+                digit_count += 3;
+            }
+            if (v >= 10) {
+                const T num = v * 2u;
+                *(--end) = Digits10_2x[num + 1u];
+                *(--end) = Digits10_2x[num];
+                digit_count += 2;
+            } else if (v >= 1) {
+                *(--end) = char('0' + (v % 10u));
+                digit_count += 1;
+            }
+            return end;
+        }
+
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char * fill_chars_16(char *end, T v, bool uppercase) noexcept {
+            // end must point to the end of char[max_digits_64bit_num10]
+            const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
+            while (v >= 0x100) {
+                *(--end) = digits[v       & 0xF];
+                *(--end) = digits[(v>>=4) & 0xF];
+                v>>=4;
+            }
+            if (v >= 0x10) {
+                *(--end) = digits[v & 0xF];
+                *(--end) = digits[(v>>=4)];
+            } else {
+                *(--end) = digits[v];
+            }
+            return end;
+        }
+
+        template<jau::req::unsigned_integer T>
+        constexpr_cxx23
+        char * fill_chars_16_sep(char *end, T v, bool uppercase, const char separator, uint32_t &digit_count) noexcept {
+            // end must point to the end of char[max_digits_64bit_num8_10_16_sep]
+            const char *digits = uppercase ? HexadecimalArrayBig : HexadecimalArrayLow;
+            *(--end) = digits[v & 0xF];
+            v >>= 4;
+            digit_count = 1;
+            while( v >= 0x1000 ) {
+                *(--end) = digits[v         & 0xF];
+                *(--end) = digits[(v >>= 4) & 0xF];
+                *(--end) = digits[(v >>= 4) & 0xF];
+                *(--end) = separator;
+                *(--end) = digits[(v >>= 4) & 0xF];
+                v >>= 4;
+                digit_count += 4;
+            }
+            while( v ) {
+                *(--end) = digits[v & 0xF];
+                v >>= 4;
+                ++digit_count;
+            }
+            return end;
+        }
+    }
+
     /**
      * Appends an integer string representation of an integral integer value with given radix.
      *
@@ -985,7 +1130,7 @@ namespace jau {
      * @param radix base of the number system, supported: 2 binary, 8 octal, 10 decimal, 16 hexadecimal
      * @param capitalization LoUpCase capitalization, default is LoUpCase::lower
      * @param prefix pass PrefixOpt::prefix (default) to add leading prefix for radix. Prefixes: `0x` hex, `0` octal and `0b` binary.
-     * @param min_width the minimum number of characters to be printed including sign and prefix. Add padding if sign+prefix+val-digits are shorter.
+     * @param min_width the minimum number of characters to be printed including sign, prefix and separator. Add left-space or padding if sign+prefix+val-digits+separator are shorter.
      * @param separator separator character for each decimal 3 or other radix 4. Defaults to 0 for no separator.
      * @param padding padding character, defaults to '0'.
      *                Zero padding w/ '0' includes separator and comes before prefix, otherwise added to the left. See 'min_width' above.
@@ -999,69 +1144,87 @@ namespace jau {
                                  const uint32_t min_width = 0, const char separator = 0, const char padding = '0') noexcept
     {
         const size_t dest_start_len = dest.size();
-        using unsigned_value_type = std::make_unsigned_t<value_type>;
-        unsigned_value_type v = jau::unsigned_value( val );
-        char buf_[jau::max_digits_64bit_num2_8_10_16_sep]; // number_max_strlen
-        std::to_chars_result tcr = std::to_chars(buf_, buf_+jau::max_digits_64bit_num2_8_10_16_sep, v, radix);
-        if( tcr.ec != std::errc()) {
-            return dest;
+        uint32_t digit_cnt=0;
+        char buf_[max_digits_64bit_num2_8_10_16_sep];
+        char * const buf_end = buf_ + max_digits_64bit_num2_8_10_16_sep;
+        char * buf_start;
+        {
+            using unsigned_value_type = std::make_unsigned_t<value_type>;
+            unsigned_value_type v = jau::unsigned_value( val );
+            if (10 == radix) [[likely]] {
+                if (!separator) [[likely]] {
+                    buf_start = jau::impl::fill_chars_10(buf_end, v);
+                } else {
+                    buf_start = jau::impl::fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+                }
+            } else if (16 == radix) {
+                if (!separator) [[likely]] {
+                    buf_start = jau::impl::fill_chars_16(buf_end, v, LoUpCase::upper == capitalization);
+                } else {
+                    buf_start = jau::impl::fill_chars_16_sep(buf_end, v, LoUpCase::upper == capitalization, separator, digit_cnt);
+                }
+            } else {
+                if (!separator) {
+                    buf_start = jau::impl::fill_chars_2or8(buf_end, v, radix);
+                } else {
+                    buf_start = jau::impl::fill_chars_2or8_sep(buf_end, v, radix, separator, digit_cnt);
+                }
+            }
         }
-        char * const buf_end = tcr.ptr;
-        const uint32_t val_digits = buf_end - buf_;
+        const uint32_t val_digits = buf_end - buf_start; //< contains digits and separator
         const uint32_t sign_len = jau::is_positive(val) ? 0 : 1;
         const uint32_t prefix_len = (PrefixOpt::none == prefix || 10 == radix) ? 0 : (8 == radix ? 1 : 2);
         const uint32_t sep_gap = 10 == radix ? 3 : 4;
-        uint32_t sep_count, space_left;
+        uint32_t pad_sep_count = 0, space_left = 0;
         if ('0' == padding) [[likely]] {
-            space_left = 0;
             if (separator) [[unlikely]] {
                 // separator inside zero-padding
-                sep_count = (val_digits - 1) / sep_gap;
-                const uint32_t len0 = sign_len + prefix_len + val_digits + sep_count;
+                const uint32_t len0 = sign_len + prefix_len + val_digits;
                 if (min_width > len0 && val_digits > 0) {
+                    const uint32_t sep_count = val_digits - digit_cnt;
                     const uint32_t len1 = min_width - sign_len - prefix_len;
-                    sep_count = (len1 - 1) / sep_gap;
-                    if ( sign_len + prefix_len + (val_digits + sep_count) > min_width ) {
-                        --sep_count;  // fix down
+                    pad_sep_count = (len1 - 1) / sep_gap - sep_count;
+                    if ( sign_len + prefix_len + (val_digits + pad_sep_count) > min_width ) {
+                        --pad_sep_count;  // fix down
                     }
                 }
-            } else {
-                sep_count = 0;
             }
         } else {
-            sep_count = separator ? (val_digits - 1) / sep_gap : 0;
-            const uint32_t len0 = sign_len + prefix_len + val_digits + sep_count;
+            const uint32_t len0 = sign_len + prefix_len + val_digits;
             space_left = min_width > len0 ? min_width - len0 : 0;
         }
-        const uint32_t added_len = std::max(min_width, space_left + sign_len + prefix_len + (val_digits + sep_count));
+        const uint32_t added_len = std::max(min_width, space_left + sign_len + prefix_len + (val_digits + pad_sep_count));
         // fprintf(stderr, "XXX: space_left %u, sign_len %u, prefix_len %u digits %u, sep_count %u; min_width %u; added_len %u\n",
         //         space_left, sign_len, prefix_len, val_digits, sep_count, min_width, added_len);
         if (!jau::reserve_append_string2(dest, added_len)) [[unlikely]] { // w/ EOS in capacity
             return dest;
         }
-        const char * const d_start = dest.data() + dest_start_len;
-        const char * const d_start_num = d_start + space_left + sign_len + prefix_len;
+        char * const d_start = dest.data() + dest_start_len;
+        char * const d_start_num = d_start + space_left + sign_len + prefix_len;
         char *d = dest.data()+dest.size();
         *d = 0; // EOS (is reserved)
         {
-            char * s = buf_end;
-            uint32_t digit_cnt = 0, separator_idx = 0;
-            while (d > d_start_num) [[likely]] {
-                if (separator_idx < sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
-                    *(--d) = separator;
-                    ++separator_idx;
-                    if (d == d_start_num) [[unlikely]] {
-                        break; // done
+            // memcpy buffer
+            char * const d_digits_end = d - val_digits;
+            for (char * s = buf_end; d > d_digits_end; ) {
+                *(--d) = *(--s);
+            }
+            // zero-padding
+            if (!separator) [[likely]] {
+                while (d > d_start_num) {
+                    *(--d) = '0';
+                }
+            } else {
+                while (d > d_start_num) {
+                    if (0 == digit_cnt % sep_gap) {
+                        *(--d) = separator;
+                        if (d == d_start_num) [[unlikely]] {
+                            break; // done
+                        }
                     }
+                    *(--d) = '0'; // zero-padding
+                    ++digit_cnt;
                 }
-                if (digit_cnt >= val_digits) [[unlikely]] {
-                    *(--d) = padding;
-                } else if(LoUpCase::lower == capitalization) {
-                    *(--d) = *(--s);
-                } else {
-                    *(--d) = char( ::toupper(*(--s)) );
-                }
-                ++digit_cnt;
             }
         }
         if ( prefix_len && d > d_start ) {
@@ -1116,26 +1279,29 @@ namespace jau {
      * @param dest the std::string to append to
      * @param val the unsigned integral integer value
      * @param separator separator character for each decimal 3. Pass zero for no separator. Defaults to `'`.
-     * @param min_width the minimum number of characters to be printed including sign. Add left space if sign+val-digits are shorter.
+     * @param min_width the minimum number of characters to be printed including sign. Add left-space if sign+val-digits are shorter.
      * @return the given string buffer for concatenation
      */
     template<jau::req::integral value_type>
     requires (sizeof(value_type) <= 8)
     std::string& appendDecString(std::string &dest, const value_type &val, const char separator = '\'', const uint32_t min_width = 0) noexcept {
         const size_t dest_start_len = dest.size();
-        using unsigned_value_type = std::make_unsigned_t<value_type>;
-        unsigned_value_type v = jau::unsigned_value( val );
-        char buf_[jau::max_digits_64bit_num10]; // number_max_strlen
-        std::to_chars_result tcr = std::to_chars(buf_, buf_+jau::max_digits_64bit_num10, v, 10);
-        if( tcr.ec != std::errc()) {
-            return dest;
+        uint32_t digit_cnt=0;
+        char buf_[max_digits_64bit_num8_10_16_sep];
+        char * const buf_end = buf_ + max_digits_64bit_num8_10_16_sep;
+        char * buf_start;
+        {
+            using unsigned_value_type = std::make_unsigned_t<value_type>;
+            unsigned_value_type v = jau::unsigned_value( val );
+            if (!separator) [[likely]] {
+                buf_start = jau::impl::fill_chars_10(buf_end, v);
+            } else {
+                buf_start = jau::impl::fill_chars_10_sep(buf_end, v, separator, digit_cnt);
+            }
         }
-        char * const buf_end = tcr.ptr;
-        const uint32_t val_digits = buf_end - buf_;
+        const uint32_t val_digits = buf_end - buf_start; //< contains digits and separator
         const uint32_t sign_len = jau::is_positive(val) ? 0 : 1;
-        constexpr uint32_t sep_gap = 3;
-        const uint32_t sep_count = separator ? (val_digits - 1) / sep_gap : 0;
-        const uint32_t num_chars = sign_len + (val_digits + sep_count);
+        const uint32_t num_chars = sign_len + val_digits;
         const uint32_t added_len = std::max(min_width, num_chars);
         const uint32_t space_left = added_len - num_chars;
         // fprintf(stderr, "XXX: space_left %u, sign_len %u, digits %u, sep_count %u; min_width %u; added_len %u\n",
@@ -1143,23 +1309,15 @@ namespace jau {
         if (!jau::reserve_append_string2(dest, added_len)) [[unlikely]] { // w/ EOS in capacity
             return dest;
         }
-        const char * const d_start = dest.data() + dest_start_len;
-        const char * const d_start_num = d_start + space_left + sign_len;
+        char * const d_start = dest.data() + dest_start_len;
+        char * const d_start_num = d_start + space_left + sign_len;
         char *d = dest.data()+dest.size();
         *d = 0; // EOS (is reserved)
         {
-            uint32_t digit_cnt = 0, separator_idx = 0;
-            char * s = buf_end;
-            while (d > d_start_num) [[likely]] {
-                if (separator_idx < sep_count && digit_cnt && 0 == digit_cnt % sep_gap) [[unlikely]] {
-                    *(--d) = separator;
-                    ++separator_idx;
-                    if (d == d_start_num) [[unlikely]] {
-                        break; // done
-                    }
-                }
-                *(--d) = *(--s);
-                ++digit_cnt;
+            // memcpy buffer
+            char * buf_i = buf_end;
+            while (d > d_start_num) {
+                *(--d) = *(--buf_i);
             }
         }
         if ( sign_len && d > d_start ) [[unlikely]] {
