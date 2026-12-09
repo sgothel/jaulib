@@ -979,11 +979,10 @@ namespace jau {
         constexpr_cxx23
         char* fill_chars_2or8(char *end, T v, const uint32_t radix) noexcept {
             // end must point to the end of char[max_digits_64bit_num2_8_10_16_sep]
-            constexpr char digits[9] = "01234567";
             const T mask = radix - 1u;
             const uint32_t shift = radix == 2 ? 1 : 3;
             do {
-                *(--end) = digits[v & mask];
+                *(--end) = HexadecimalArrayLow[v & mask];
                 v >>= shift;
             } while (v);
             return end;
@@ -993,25 +992,24 @@ namespace jau {
         constexpr_cxx23
         char* fill_chars_2or8_sep(char *end, T v, const uint32_t radix, const char separator, uint32_t &digit_count) noexcept {
             // end must point to the end of char[max_digits_64bit_num2_8_10_16_sep]
-            constexpr char digits[9] = "01234567";
             const T mask = radix - 1u;
-            const T group = radix == 2 ? 0b1000 : 01000;
+            const T group = radix == 2 ? T(0b1000u) : T(01000u);
             const uint32_t shift = radix == 2 ? 1 : 3;
 
-            *(--end) = digits[v & mask];
+            *(--end) = HexadecimalArrayLow[v & mask];
             v >>= shift;
             digit_count = 1;
             while( v >= group ) {
-                *(--end) = digits[v  & mask];
-                *(--end) = digits[(v >>= shift) & mask];
-                *(--end) = digits[(v >>= shift) & mask];
+                *(--end) = HexadecimalArrayLow[v  & mask];
+                *(--end) = HexadecimalArrayLow[(v >>= shift) & mask];
+                *(--end) = HexadecimalArrayLow[(v >>= shift) & mask];
                 *(--end) = separator;
-                *(--end) = digits[(v >>= shift) & mask];
+                *(--end) = HexadecimalArrayLow[(v >>= shift) & mask];
                 v >>= shift;
                 digit_count += 4;
             }
             while( v ) {
-                *(--end) = digits[v & mask];
+                *(--end) = HexadecimalArrayLow[v & mask];
                 v >>= shift;
                 ++digit_count;
             }
@@ -1203,28 +1201,27 @@ namespace jau {
         char * const d_start_num = d_start + space_left + sign_len + prefix_len;
         char *d = dest.data()+dest.size();
         *d = 0; // EOS (is reserved)
-        {
-            // memcpy buffer
-            char * const d_digits_end = d - val_digits;
-            for (char * s = buf_end; d > d_digits_end; ) {
-                *(--d) = *(--s);
+
+        // memcpy buffer
+        char * const d_digits_end = d - val_digits;
+        for (char * s = buf_end; d > d_digits_end; ) {
+            *(--d) = *(--s);
+        }
+        // zero-padding
+        if (!separator) [[likely]] {
+            while (d > d_start_num) {
+                *(--d) = '0';
             }
-            // zero-padding
-            if (!separator) [[likely]] {
-                while (d > d_start_num) {
-                    *(--d) = '0';
-                }
-            } else {
-                while (d > d_start_num) {
-                    if (0 == digit_cnt % sep_gap) {
-                        *(--d) = separator;
-                        if (d == d_start_num) [[unlikely]] {
-                            break; // done
-                        }
+        } else {
+            while (d > d_start_num) {
+                if (0 == digit_cnt % sep_gap) {
+                    *(--d) = separator;
+                    if (d == d_start_num) [[unlikely]] {
+                        break; // done
                     }
-                    *(--d) = '0'; // zero-padding
-                    ++digit_cnt;
                 }
+                *(--d) = '0'; // zero-padding
+                ++digit_cnt;
             }
         }
         if ( prefix_len && d > d_start ) {
@@ -1303,22 +1300,20 @@ namespace jau {
         const uint32_t sign_len = jau::is_positive(val) ? 0 : 1;
         const uint32_t num_chars = sign_len + val_digits;
         const uint32_t added_len = std::max(min_width, num_chars);
-        const uint32_t space_left = added_len - num_chars;
+        // const uint32_t space_left = added_len - num_chars;
         // fprintf(stderr, "XXX: space_left %u, sign_len %u, digits %u, sep_count %u; min_width %u; added_len %u\n",
         //         space_left, sign_len, val_digits, sep_count, min_width, added_len);
         if (!jau::reserve_append_string2(dest, added_len)) [[unlikely]] { // w/ EOS in capacity
             return dest;
         }
         char * const d_start = dest.data() + dest_start_len;
-        char * const d_start_num = d_start + space_left + sign_len;
         char *d = dest.data()+dest.size();
         *d = 0; // EOS (is reserved)
-        {
-            // memcpy buffer
-            char * buf_i = buf_end;
-            while (d > d_start_num) {
-                *(--d) = *(--buf_i);
-            }
+
+        // memcpy buffer
+        char * const d_digits_end = d - val_digits;
+        for (char * s = buf_end; d > d_digits_end; ) {
+            *(--d) = *(--s);
         }
         if ( sign_len && d > d_start ) [[unlikely]] {
             *(--d) = '-';

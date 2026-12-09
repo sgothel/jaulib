@@ -364,9 +364,10 @@ static constexpr size_t b5 = jau::digits10(std::numeric_limits<int64_t>::min());
 // 20
 static constexpr int64_t b0 = std::numeric_limits<int64_t>::min();
 static constexpr size_t b5 = jau::digits10(std::numeric_limits<int64_t>::min());
-#endif
+
 static constexpr int64_t b0 = std::numeric_limits<int64_t>::min();
 static constexpr int64_t b1 = std::numeric_limits<int64_t>::max();
+#endif
 
 TEST_CASE("Int Math Test 31", "[digits][arithmetic][math]") {
     REQUIRE(std::numeric_limits<uint64_t>::digits10+1 == jau::digits(std::numeric_limits<uint64_t>::max(), 10));
