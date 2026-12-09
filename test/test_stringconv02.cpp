@@ -47,19 +47,22 @@ static void testTo(int line, value_type v, std::string_view exp_s,
     CHECK( exp_s.length() == has_s.length() );
     REQUIRE( exp_s == has_s );
 }
-template<typename value_type>
+template<typename value_type, const uint32_t radix=10>
 static void testToFrom(int line, value_type exp_v, std::string_view exp_s, std::string_view in_s,
-                       uint32_t radix = 10, jau::LoUpCase capitalization = jau::LoUpCase::lower, jau::PrefixOpt prefix = jau::PrefixOpt::prefix,
+                       jau::LoUpCase capitalization = jau::LoUpCase::lower, jau::PrefixOpt prefix = jau::PrefixOpt::prefix,
                        const uint32_t min_width = 0, const char separator = 0, const char padding = '0')
 {
     testTo(line, exp_v, exp_s, radix, capitalization, prefix, min_width, separator, padding);
     value_type v;
-    auto [consumed, ok] = jau::fromIntString(v, in_s, radix, separator);
+    auto [consumed, ok] = jau::fromIntString<radix>(v, in_s, separator);
     std::cerr << "line " << line << ": exp_v " << exp_v << ", in_s '" << in_s << "', radix " << radix
               << ": ok " << ok << ", consumed " << consumed << " (match " << (consumed == in_s.length()) << "), value " << v << " (match " << (exp_v == v) << ")\n";
     REQUIRE( true == ok );
     REQUIRE( exp_v == v );
     // REQUIRE( exp_s.length() == consumed );
+    auto [consumed2, ok2] = jau::fromIntString(v, in_s, radix, separator);
+    REQUIRE( true == ok2 );
+    REQUIRE( exp_v == v );
 }
 
 namespace {
@@ -76,29 +79,29 @@ TEST_CASE( "Test 01 - from_chars()", "[jau][string][toBitString]" ) {
     using namespace jau::int_literals;
     {
         int64_t v;
-        REQUIRE(false == jau::fromIntString(v, "").b ); // empty
-        REQUIRE(true == jau::fromIntString(v, " 123").b ); // leading space
+        REQUIRE(false == jau::fromIntString<10>(v, "").b ); // empty
+        REQUIRE(true == jau::fromIntString<10>(v, " 123").b ); // leading space
         REQUIRE(123 == v);
-        REQUIRE(true == jau::fromIntString(v, "123  ").b ); // space tail OK
+        REQUIRE(true == jau::fromIntString<10>(v, "123  ").b ); // space tail OK
         REQUIRE(123 == v);
-        REQUIRE(false == jau::fromIntString(v, "XXDK123").b ); // leading garbage
-        REQUIRE(true == jau::fromIntString(v, "123SJKXNC").b ); // garbage tail OK
+        REQUIRE(false == jau::fromIntString<10>(v, "XXDK123").b ); // leading garbage
+        REQUIRE(true == jau::fromIntString<10>(v, "123SJKXNC").b ); // garbage tail OK
         REQUIRE(123 == v);
 
-        REQUIRE(true  == jau::fromIntString(v,  "9223372036854775807").b );  // OK
+        REQUIRE(true  == jau::fromIntString<10>(v,  "9223372036854775807").b );  // OK
         REQUIRE(std::numeric_limits<int64_t>::max() == v);
-        CHECK(false == jau::fromIntString(v,  "9223372036854775808").b );  // overflow
+        CHECK(false == jau::fromIntString<10>(v,  "9223372036854775808").b );  // overflow
         REQUIRE(0 == v);
 
-        REQUIRE(true  == jau::fromIntString(v, "-9223372036854775808").b ); // OK
+        REQUIRE(true  == jau::fromIntString<10>(v, "-9223372036854775808").b ); // OK
         REQUIRE(std::numeric_limits<int64_t>::min() == v);
-        CHECK(false == jau::fromIntString(v, "-9223372036854775809").b ); // underflow
+        CHECK(false == jau::fromIntString<10>(v, "-9223372036854775809").b ); // underflow
         REQUIRE(0 == v);
     }
     {
         uint64_t v;
-        REQUIRE(true  == jau::fromIntString(v, "18446744073709551615").b ); // OK
-        REQUIRE(false == jau::fromIntString(v, "18446744073709551616").b ); // overflow
+        REQUIRE(true  == jau::fromIntString<10>(v, "18446744073709551615").b ); // OK
+        REQUIRE(false == jau::fromIntString<10>(v, "18446744073709551616").b ); // overflow
     }
     {
         testToFrom<int64_t>(__LINE__, -1, "-1", "-1");

@@ -99,66 +99,57 @@ namespace jau {
     }
 
     /// Returns true if given char `c` matches the char symbol range with the radix 16, 10 (default), 8 or 2
-    constexpr bool is_digit(const char c, const uint32_t radix) noexcept {
-        switch (radix) {
-            case 16:
-                return ('0' <= c && c <= '9')
-                    || ('A' <= c && c <= 'F')
-                    || ('a' <= c && c <= 'f');
-            case 10:
-                return '0' <= c && c <= '9';
-            case 8:
-                return '0' <= c && c <= '7';
-            case 2:
-                return '0' <= c && c <= '1';
-            default:
-                break;
+    template<const int radix=10>
+    constexpr bool is_digit(const char c) noexcept {
+        if constexpr (16 == radix) {
+            return ('0' <= c && c <= '9')
+                || ('A' <= c && c <= 'F')
+                || ('a' <= c && c <= 'f');
+        } else if constexpr (10 == radix) {
+            return '0' <= c && c <= '9';
+        } else if constexpr (8 == radix) {
+            return '0' <= c && c <= '7';
+        } else if constexpr (2 == radix) {
+            return '0' <= c && c <= '1';
+        } else {
+            return false;
         }
-        return false;
     }
     /// Returns true if given char `c` matches the char symbol range with the radix 16, 10 (default), 8 or 2
-    constexpr bool is_digit(const char c, const uint32_t radix, const char separator) noexcept {
+    template<const int radix=10>
+    constexpr bool is_digit(const char c, const char separator) noexcept {
         if( separator && separator == c ) {
             return true;
         }
-        return is_digit(c, radix);
+        return is_digit<radix>(c);
     }
     /// Returns digit value of given char `c` matching the radix 16, 10, 8 or 2, `-1` on no match
-    constexpr int32_t digit(const uint8_t c, const uint32_t radix=10) noexcept {
-        switch (radix) {
-            case 16:
-                if ('0' <= c && c <= '9') {
-                    return c - '0';
-                }
-                if ('A' <= c && c <= 'F') {
-                    return c - 'A' + 10;
-                }
-                if ('a' <= c && c <= 'f') {
-                    return c - 'a' + 10;
-                }
-                break;
-            case 10:
-                if ('0' <= c && c <= '9') {
-                    return c - '0';
-                }
-                break;
-            case 8:
-                if ('0' <= c && c <= '7') {
-                    return c - '0';
-                }
-                break;
-            case 2:
-                if ('0' <= c && c <= '1') {
-                    return c - '0';
-                }
-                break;
-            default:
-                break;
+    template<const int radix=10>
+    constexpr int32_t digit(const uint8_t c) noexcept {
+        if constexpr (16 == radix) {
+            if ('0' <= c && c <= '9') {
+                return c - '0';
+            }
+            if ('A' <= c && c <= 'F') {
+                return c - 'A' + 10;
+            }
+            if ('a' <= c && c <= 'f') {
+                return c - 'a' + 10;
+            }
+        } else if constexpr (10 == radix) {
+            if ('0' <= c && c <= '9') {
+                return c - '0';
+            }
+        } else if constexpr (8 == radix) {
+            if ('0' <= c && c <= '7') {
+                return c - '0';
+            }
+        } else if constexpr (2 == radix) {
+            if ('0' <= c && c <= '1') {
+                return c - '0';
+            }
         }
         return -1;
-    }
-    constexpr int32_t hexDigit(const uint8_t c) noexcept {
-        return digit(c, 16);
     }
 
     /**
@@ -880,14 +871,15 @@ namespace jau {
      * You may use C++17 structured bindings to handle the pair.
      * - `[size_t consumed_chars, bool complete]`
      *
+     * @tparam radix base of the number system, supported: 2 binary, 8 octal, 10 decimal, 16 hexadecimal
+     * @tparam value_type result value type
      * @param result the integral reference for the result
      * @param str the decimal string representation
-     * @param radix base of the number system, supported: 2 binary, 8 octal, 10 decimal, 16 hexadecimal
      * @param separator separator character (default 0, none), allowing to ignore like thousand separator characters
      * @return pair [size_t consumed_chars, bool complete], i.e. consumed characters of string and completed=false if not fully consumed.
      */
-    template<std::integral value_type>
-    constexpr SizeBoolPair fromIntString(value_type &result, std::string_view str, uint32_t radix=10, const char separator = 0) noexcept {
+    template<const int radix, std::integral value_type>
+    constexpr SizeBoolPair fromIntString(value_type &result, std::string_view str, const char separator = 0) noexcept {
         using namespace jau::int_literals;
         result = 0;
 
@@ -911,45 +903,89 @@ namespace jau {
             }
         }
         // prefix
-        if (16 == radix && begin < str_end - 1) {
-            if (*begin == '0' && (*(begin + 1) == 'x' || *(begin + 1) == 'X')) {
+        if constexpr (16 == radix) {
+            if (begin < str_end - 1 && *begin == '0' && (*(begin + 1) == 'x' || *(begin + 1) == 'X')) {
                 begin += 2;
             }
-        } else if (8 == radix && begin < str_end) {
-            if (*begin == '0') {
+        } else if constexpr (8 == radix) {
+            if (begin < str_end && *begin == '0') {
                 begin += 1;
             }
-        } else if (2 == radix && begin < str_end - 1) {
-            if (*begin == '0' && *(begin + 1) == 'b') {
+        } else if constexpr (2 == radix) {
+            if (begin < str_end - 1 && *begin == '0' && *(begin + 1) == 'b') {
                 begin += 2;
             }
         }
-        if (begin == str_end || !jau::is_digit(*begin, radix, separator)) {
+        if (begin == str_end || !jau::is_digit<radix>(*begin, separator)) {
             return { .s = size_t(begin - str_begin), .b = false }; // no number (empty or no digit)
         }
 
         std::string_view::const_iterator end = begin;
-        while (end < str_end && jau::is_digit(*end, radix, separator)) { ++end; } // position to last digit, ignore tail
+        while (end < str_end && jau::is_digit<radix>(*end, separator)) { ++end; } // position to last digit, ignore tail
 
         const size_t len = end - str_begin; // consumed char length w/o tail
         using U = std::make_unsigned_t<value_type>;
         const U limit = std::is_unsigned_v<value_type> ?
                             static_cast<U>(std::numeric_limits<value_type>::max()) :
                             static_cast<U>(std::numeric_limits<value_type>::max()) + (sign<0 ? U(1) : U(0));
-        const U uradix = static_cast<U>(radix);
 
         U sum = 0;
-        for (auto iter = begin; iter < end; ++iter) {
-            const int32_t d = digit(*iter, radix);
-            if (0 > d) {
-                continue; // skip separator
+        if constexpr (10 == radix) {
+            constexpr U uradix = 10u;
+            for (auto iter = begin; iter < end; ++iter) {
+                const int32_t d = digit<radix>(*iter);
+                if (0 > d) {
+                    continue; // skip separator
+                }
+                const U ud = static_cast<U>(d);
+                if (sum > (limit - ud) / uradix) {
+                    // overflow: sum * uradix + ud > limit
+                    return { .s = len, .b = false };
+                }
+                sum = sum * uradix + ud;
             }
-            const U ud = static_cast<U>(d);
-            if (sum > (limit - ud) / uradix) {
-                // overflow: sum * uradix + ud > limit
-                return { .s = len, .b = false };
+        } else if constexpr (2 == radix) {
+            constexpr U shift = 1u;
+            for (auto iter = begin; iter < end; ++iter) {
+                const int32_t d = digit<radix>(*iter);
+                if (0 > d) {
+                    continue; // skip separator
+                }
+                const U ud = static_cast<U>(d);
+                if (sum > (limit - ud) >> shift) {
+                    // overflow: sum * uradix + ud > limit
+                    return { .s = len, .b = false };
+                }
+                sum = (sum << shift) + ud;
             }
-            sum = sum * uradix + ud;
+        } else if constexpr (8 == radix) {
+            constexpr U shift = 3u;
+            for (auto iter = begin; iter < end; ++iter) {
+                const int32_t d = digit<radix>(*iter);
+                if (0 > d) {
+                    continue; // skip separator
+                }
+                const U ud = static_cast<U>(d);
+                if (sum > (limit - ud) >> shift) {
+                    // overflow: sum * uradix + ud > limit
+                    return { .s = len, .b = false };
+                }
+                sum = (sum << shift) + ud;
+            }
+        } else if constexpr (16 == radix) {
+            constexpr U shift = 4u;
+            for (auto iter = begin; iter < end; ++iter) {
+                const int32_t d = digit<radix>(*iter);
+                if (0 > d) {
+                    continue; // skip separator
+                }
+                const U ud = static_cast<U>(d);
+                if (sum > (limit - ud) >> shift) {
+                    // overflow: sum * uradix + ud > limit
+                    return { .s = len, .b = false };
+                }
+                sum = (sum << shift) + ud;
+            }
         }
 
         if constexpr (std::is_unsigned_v<value_type>) {
@@ -970,7 +1006,18 @@ namespace jau {
     }
     /// See fromIntString
     template<std::integral value_type>
-    constexpr SizeBoolPair fromIntString(value_type &result, const char *str, size_t str_len, uint32_t radix=10, const char separator = 0) noexcept {
+    constexpr SizeBoolPair fromIntString(value_type &result, std::string_view str, const uint32_t radix=10, const char separator = 0) noexcept {
+        switch(radix) {
+            case 16: return fromIntString<16, value_type>(result, str, separator);
+            case 10: return fromIntString<10, value_type>(result, str, separator);
+            case  8: return fromIntString< 8, value_type>(result, str, separator);
+            case  2: return fromIntString< 2, value_type>(result, str, separator);
+            default: return { .s = 0, .b = false };
+        }
+    }
+    /// See fromIntString
+    template<std::integral value_type>
+    constexpr SizeBoolPair fromIntString(value_type &result, const char *str, size_t str_len, uint32_t radix, const char separator = 0) noexcept {
         return fromIntString(result, std::string_view(str, str_len), radix, separator);
     }
 

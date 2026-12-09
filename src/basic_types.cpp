@@ -705,7 +705,7 @@ SizeBoolPair jau::fromHexString(std::vector<uint8_t> &out, const char *hexstr, c
         // consume single MSB nibble
         const size_t idx = 0;
         assert(hexstr_len - 1 >= offset + idx);
-        const int32_t l = hexDigit(hexstr[offset + idx]);
+        const int32_t l = digit<16>(hexstr[offset + idx]);
         if ( 0 <= l ) {
             high_msb_nibble = static_cast<uint8_t>(l);
         } else {
@@ -717,8 +717,8 @@ SizeBoolPair jau::fromHexString(std::vector<uint8_t> &out, const char *hexstr, c
     for ( size_t i = 0; i < bsize; ++i ) {
         const size_t idx = (lsb * i + msb * (bsize - 1 - i)) * 2;
         assert(hexstr_len - 1 >= offset + idx + 1);
-        const int32_t h = hexDigit(hexstr[offset + idx]);
-        const int32_t l = hexDigit(hexstr[offset + idx + 1]);
+        const int32_t h = digit<16>(hexstr[offset + idx]);
+        const int32_t l = digit<16>(hexstr[offset + idx + 1]);
         if ( 0 <= h && 0 <= l ) {
             out.push_back(static_cast<uint8_t>((h << 4) + l));
         } else if ( 0 > h ) {
@@ -733,7 +733,7 @@ SizeBoolPair jau::fromHexString(std::vector<uint8_t> &out, const char *hexstr, c
     if ( has_single_nibble ) {
         if ( byteOrder == lb_endian_t::little ) {
             assert(hexstr_len - 1 == offset);
-            const int32_t h = hexDigit(hexstr[offset]);
+            const int32_t h = digit<16>(hexstr[offset]);
             if ( 0 <= h ) {
                 out.push_back(static_cast<uint8_t>((h << 4) + 0));
             } else {
@@ -786,7 +786,7 @@ UInt8PtrSizeBoolPair jau::fromHexString(uint8_t *out, size_t out_len, const char
         // consume single MSB nibble
         const size_t idx = 0;
         assert(hexstr_len - 1 >= offset + idx);
-        const int32_t l = hexDigit(hexstr[offset + idx]);
+        const int32_t l = digit<16>(hexstr[offset + idx]);
         if ( 0 <= l ) {
             high_msb_nibble = static_cast<uint8_t>(l);
         } else {
@@ -798,8 +798,8 @@ UInt8PtrSizeBoolPair jau::fromHexString(uint8_t *out, size_t out_len, const char
     for ( size_t i = 0; i < bsize; ++i ) {
         const size_t idx = (lsb * i + msb * (bsize - 1 - i)) * 2;
         assert(hexstr_len - 1 >= offset + idx + 1);
-        const int32_t h = hexDigit(hexstr[offset + idx]);
-        const int32_t l = hexDigit(hexstr[offset + idx + 1]);
+        const int32_t h = digit<16>(hexstr[offset + idx]);
+        const int32_t l = digit<16>(hexstr[offset + idx + 1]);
         if ( 0 <= h && 0 <= l ) {
             *(out++) = static_cast<uint8_t>((h << 4) + l);
         } else if ( 0 > h ) {
@@ -814,7 +814,7 @@ UInt8PtrSizeBoolPair jau::fromHexString(uint8_t *out, size_t out_len, const char
     if ( has_single_nibble ) {
         if ( byteOrder == lb_endian_t::little ) {
             assert(hexstr_len - 1 == offset);
-            const int32_t h = hexDigit(hexstr[offset]);
+            const int32_t h = digit<16>(hexstr[offset]);
             if ( 0 <= h ) {
                 *(out++) = static_cast<uint8_t>((h << 4) + 0);
             } else {
