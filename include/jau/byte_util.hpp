@@ -162,6 +162,16 @@ namespace jau {
         #endif
     }
 
+    /// byteswap len bytes in-place
+    constexpr void bswap(uint8_t * sink, const nsize_t len) noexcept {
+        for(uint8_t * source = sink + len - 1; source > sink; ++sink, --source) {
+            const uint8_t s = *sink;
+            *sink = *source;
+            *source = s;
+        }
+    }
+
+    /// byteswap len bytes from source to sink, must be non-overlapping
     constexpr void bswap(uint8_t * sink, uint8_t const * source, nsize_t len) noexcept {
         source += len - 1;
         for (; len > 0; len--) {
