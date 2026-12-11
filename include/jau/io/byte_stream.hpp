@@ -458,6 +458,17 @@ namespace jau::io {
         [[nodiscard]] bool readS16(int16_t& bits) noexcept { return readU16( *reinterpret_cast<uint16_t*>(&bits) ); }
 
         /**
+         * Read incoming `uint32_t` w/o considering `bigEndian`, i.e. no byte swap is performed.
+         * @param bits reference to result
+         * @return true if successful, otherwise false
+         */
+        [[nodiscard]] bool readU32Raw(uint32_t &bits) noexcept {
+            if ( 4 != read(&bits, 4) ) {
+                return false;
+            }
+            return true;
+        }
+        /**
          * Read incoming `uint32_t`.
          *
          * If stream byteOrder() != jau::lb_endian_t::native, result is bytes swapped via jau::bswap().
@@ -488,7 +499,7 @@ namespace jau::io {
          * @return true if successful, otherwise false
          */
         [[nodiscard]] bool readU64Raw(uint64_t &bits) noexcept {
-            if ( 4 != read(&bits, 8) ) {
+            if ( 8 != read(&bits, 8) ) {
                 return false;
             }
             return true;
@@ -501,7 +512,7 @@ namespace jau::io {
          * @return true if successful, otherwise false
          */
         [[nodiscard]] bool readU64(uint64_t &bits) noexcept {
-            if ( 4 != read(&bits, 8) ) {
+            if ( 8 != read(&bits, 8) ) {
                 return false;
             }
             if ( m_byteOrder != lb_endian_t::native ) {
@@ -578,6 +589,15 @@ namespace jau::io {
          */
         [[nodiscard]] bool writeS16(int16_t bits) noexcept { return writeU16(*reinterpret_cast<uint16_t*>(&bits)); }
 
+        /**
+         * Write the given `uint32_t` w/o considering `bigEndian`, i.e. no byte swap is performed.
+         *
+         * @param bits data to write
+         * @return true if successful, otherwise false
+         */
+        [[nodiscard]] bool writeU32Raw(uint32_t bits) noexcept {
+            return 4 == write(&bits, 4);
+        }
         /**
          * Write the given `uint32_t`.
          *
