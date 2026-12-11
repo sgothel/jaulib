@@ -419,6 +419,18 @@ namespace jau {
         return true;
     }
     /**
+     * Simple std::string append wrapper for given string_view w/ noexcept and clipping to s.capacity()-1.
+     *
+     * This method *is* [AS-Safe](https://www.man7.org/linux/man-pages/man7/signal-safety.7.html),
+     * it returns early if passed string `s` has not the required capacity.
+     * @param s   The string to append to
+     * @param add A string_view to be appended from.
+     * @return true if no exception has been caught, otherwise false
+     */
+    constexpr bool append_string_cap(std::string &s, std::string_view add) noexcept {
+        return append_string(s, s.capacity() - 1, add);
+    }
+    /**
      * Simple std::string append given string wrapper w/ noexcept, returning passed std::string `s`.
      * @param s   The string to append to
      * @param add A string_view to be appended from.

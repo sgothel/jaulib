@@ -2154,7 +2154,7 @@ namespace jau::cfmt {
      * and its capacity is left unchanged.
      *
      * This method *is* [AS-Safe](https://www.man7.org/linux/man-pages/man7/signal-safety.7.html),
-     * it returns early if passed string `s` has not `maxLen` capacity.
+     * it returns early if passed string `s` has not the required capacity.
      *
      * See @ref jau_cfmt_header for details
      *
@@ -2538,7 +2538,7 @@ extern template class jau::cfmt::impl::FResult<jau::cfmt::impl::StringOutput>;
  * and its capacity is left unchanged.
  *
  * This method *is* [AS-Safe](https://www.man7.org/linux/man-pages/man7/signal-safety.7.html),
- * it returns early if passed string `s` has not `maxLen` capacity.
+ * it returns early if passed string `s` has the required capacity.
  *
  * See @ref jau_cfmt_header for details
  *
