@@ -303,9 +303,9 @@ namespace jau::cfmt {
     using floating_point_promotion = double;
 
     /// Default string reserved capacity w/o EOS (511)
-    constexpr inline size_t default_string_capacity = 511;
+    inline constexpr size_t default_string_capacity = 511;
 
-    constexpr inline char auto_conversion_spec = '?';
+    inline constexpr char auto_conversion_spec = '?';
 
     /// Global jau::cfmt configuration
     struct Config {

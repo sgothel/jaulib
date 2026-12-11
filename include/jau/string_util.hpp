@@ -62,16 +62,16 @@ namespace jau {
      */
 
     /// Maximum net integral number decimal digits w/o separator, up to uint64_t max() or int64_t min()
-    constexpr inline size_t max_digits_64bit_num10 = 24;
+    inline constexpr size_t max_digits_64bit_num10 = 24;
 
     /// Maximum net integral or floating-point number string len w/o EOS, including double, 64-bit octal, decimal and hexadecimal presentations.
-    constexpr inline uint32_t max_digits_64bit_num8_10_16_sep = 32;
+    inline constexpr uint32_t max_digits_64bit_num8_10_16_sep = 32;
 
     /// Maximum net integral or floating-point number string len w/o EOS, including double, 64-bit binary, octal, decimal and hexadecimal presentations.
-    constexpr uint32_t max_digits_64bit_num2_8_10_16_sep = 80;
+    inline constexpr uint32_t max_digits_64bit_num2_8_10_16_sep = 80;
 
     /// Default floating-point precision, value 6
-    constexpr inline uint32_t default_float_precision = 6;
+    inline constexpr uint32_t default_float_precision = 6;
 
     inline bool is_ascii_code(int c) noexcept {
         return 0 != std::iscntrl(c) || 0 != std::isprint(c);
