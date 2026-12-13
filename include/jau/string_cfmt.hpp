@@ -46,6 +46,7 @@
 
 namespace jau::cfmt {
     using namespace jau::enums;
+    using namespace jau::int_literals;
 
     /** @defgroup StringCFormat jau::cfmt, a snprintf compliant string formatter
      *  jau::cfmt, a snprintf compliant runtime string format and compile-time validator

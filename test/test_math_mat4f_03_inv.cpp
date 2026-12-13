@@ -21,7 +21,6 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-#include <thread>
 #include <cinttypes>
 #include <cstring>
 
@@ -192,6 +191,7 @@ TEST_CASE( "Test 04", "[mat4f][linear_algebra][math]" ) {
 }
 
 TEST_CASE( "Test 05 Perf01", "[mat4f][linear_algebra][math]" ) {
+    using namespace jau::int_literals;
     Mat4f p1_m = { 2.3464675f, 0,          0,        0,
                    0,          2.4142134f, 0,        0,
                    0,          0,         -1.0002f, -1,

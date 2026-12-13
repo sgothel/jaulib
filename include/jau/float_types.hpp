@@ -62,8 +62,6 @@ namespace jau {
     // *************************************************
      */
 
-    using namespace jau::int_literals;
-
     typedef jau::uint_bytes_t<sizeof(float)> float_uint_t;
     typedef jau::uint_bytes_t<sizeof(float64_t)> double_uint_t;
 
@@ -76,6 +74,8 @@ namespace jau {
      * @see https://digisim.io/blog/ieee-754-floating-point-from-bits-to-numbers
      */
     namespace iec559 {
+        using namespace jau::int_literals;
+
         /** Signed bit 31 of IEEE 754 (IEC 559) single float-point bit layout, i.e. `0x80000000`. */
         constexpr uint32_t const binary32_sign_bit = 1_u32 << 31; // 0x80000000_u32;
 

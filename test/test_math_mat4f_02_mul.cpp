@@ -21,7 +21,6 @@
  * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
-#include <thread>
 #include <cinttypes>
 #include <cstring>
 
@@ -43,6 +42,7 @@ static const Mat4f m2 = {    1,    6,   98,   54,
                              0,    5,    9,    5 };
 
 TEST_CASE( "Test 05 Perf01", "[mat4f][linear_algebra][math]" ) {
+    using namespace jau::int_literals;
     Mat4f res_m;
 
     const size_t warmups = is_debug_enabled() ? 100_u64 : 1000_u64;

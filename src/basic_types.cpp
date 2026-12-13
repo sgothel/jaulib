@@ -216,6 +216,7 @@ static std::regex jau_ISO8601_regex() noexcept {
 }
 
 fraction_timespec fraction_timespec::from(const std::string &datestr, int64_t &utcOffsetSec, size_t &consumedChars) noexcept {
+    using namespace jau::int_literals;
     static std::regex pattern = jau_ISO8601_regex();
 
     consumedChars = 0;
