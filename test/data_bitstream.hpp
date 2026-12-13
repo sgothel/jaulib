@@ -143,7 +143,7 @@ class BitDemoData {
             fprintf(stderr, "%s: %03zu: ", prefix.c_str(), i);
             for( size_t j = 0; j < 8 && i < len && !err; ++j, ++i ) {
                 uint8_t v;
-                err = data.read(v);
+                err = data.readU8(v);
                 fprintf(stderr, "%s, ", toHexBinaryString(v, 8).c_str());
             }
             fprintf(stderr, "\n");

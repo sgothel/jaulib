@@ -392,7 +392,7 @@ namespace jau::io {
          * @param bits reference to result
          * @return true if successful, otherwise false
          */
-        [[nodiscard]] bool read(uint8_t& bits) noexcept {
+        [[nodiscard]] bool readU8(uint8_t& bits) noexcept {
             return 1 == read(&bits, 1);
         }
         /**
@@ -400,7 +400,7 @@ namespace jau::io {
          * @param bits reference to result
          * @return true if successful, otherwise false
          */
-        [[nodiscard]] bool readS8(int8_t& bits) noexcept { return read( *reinterpret_cast<uint8_t*>(&bits) ); }
+        [[nodiscard]] bool readS8(int8_t& bits) noexcept { return readU8( *reinterpret_cast<uint8_t*>(&bits) ); }
 
         /**
          * Read from the source but do not modify the internal

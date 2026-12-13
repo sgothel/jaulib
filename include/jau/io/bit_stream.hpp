@@ -637,7 +637,7 @@ namespace jau::io {
          */
         [[nodiscard]] bool readUInt8(uint8_t &bits) noexcept {
             if( 0 == m_bitCount && useFastPathTypes ) {
-                return m_bytes->read(bits);
+                return m_bytes->readU8(bits);
             }
             uint64_t tmp;
             if( 8 != readBits64(8, tmp) ) {
