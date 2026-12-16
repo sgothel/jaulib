@@ -510,6 +510,21 @@ namespace jau {
             return false;
         }
     }
+    /// No throw wrap for given unary predicate `p` action returning T. Returns a default constructed T in case an exception occurred.
+    template<class T, class UnaryPredicate>
+    inline T do_noexcept(const UnaryPredicate &p) noexcept { // NOLINT(bugprone-exception-escape): rethrow_exception caught
+        try {
+            return p();
+        } catch (...) {
+            std::exception_ptr eptr = std::current_exception();
+            try {
+                std::rethrow_exception(eptr);
+            } catch (const std::exception &e) {
+                ::fprintf(stderr, "Exception caught @ %s:%d: %s\n", __FILE__, __LINE__, e.what());
+            }
+            return T();
+        }
+    }
 
     /**@}*/
 
