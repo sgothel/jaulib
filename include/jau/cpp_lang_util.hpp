@@ -526,6 +526,37 @@ namespace jau {
         }
     }
 
+    /// No throw wrap for `v.resize(size)`
+    template<typename V>
+    inline bool resize_noexcept(size_t size, V& v) {
+        return do_noexcept([&v, size]() {
+            v.resize(size);
+        });
+    }
+    /// No throw wrap for `args.resize(size), ...`
+    template<typename... Vargs>
+    // requires std::conjunction_v<jau::req::contiguous_container<Vargs>...>
+    inline bool resize_noexcept(size_t size, Vargs &...args) {
+        return do_noexcept([&]() {
+            (args.resize(size), ...);
+        });
+    }
+
+    /// No throw wrap for `v.reserve(size)`
+    template<typename V>
+    inline bool reserve_noexcept(size_t size, V& v) {
+        return do_noexcept([&v, size]() {
+            v.reserve(size);
+        });
+    }
+    /// No throw wrap for `args.reserve(size), ...`
+    template<typename... Vargs>
+    inline bool reserve_noexcept(size_t size, Vargs &...args) {
+        return do_noexcept([&]() {
+            (args.reserve(size), ...);
+        });
+    }
+
     /**@}*/
 
     /** \addtogroup StringUtils
