@@ -29,7 +29,6 @@
 #include <jau/debug.hpp>
 
 namespace jau {
-
     /**
      * CRTP Template specifying the lifecycle of an instance isValid()
      * and providing CTTI information via classType().
@@ -65,12 +64,12 @@ namespace jau {
         constexpr virtual void invalidate_impl() noexcept { }
 
       public:
-        constexpr Validity() noexcept = default;
+        constexpr Validity() noexcept = default;                // NOLINT(bugprone-crtp-constructor-accessibility): We want to keep private private for sub-class
         constexpr virtual ~Validity() noexcept = default;
 
-        Validity(const Validity &) = default;
+        Validity(const Validity &) = default;                   // NOLINT(bugprone-crtp-constructor-accessibility): dito
         Validity &operator=(const Validity &) = default;
-        Validity(Validity &&) noexcept = default;
+        Validity(Validity &&) noexcept = default;               // NOLINT(bugprone-crtp-constructor-accessibility): dito
         Validity &operator=(Validity &&) noexcept = default;
 
         /// Invalidates instance w/ optional logging, i.e. clear all data and valid-flag and returns false
@@ -85,7 +84,7 @@ namespace jau {
         constexpr bool isValid() const noexcept { return m_valid; }
 
         /// Returns true if instance is valid
-        explicit inline operator bool() const noexcept { return isValid(); }
+        explicit constexpr operator bool() const noexcept { return isValid(); }
 
         /// Returns jau::type_info, compile time type information (CTTI)
         constexpr virtual jau::type_info classType() const noexcept { return jau::make_ctti<Type>(); }
@@ -94,7 +93,7 @@ namespace jau {
         virtual std::string toString() const noexcept {
             std::string sb;
             jau::reserve_string(sb, jau::cfmt::default_string_capacity + 1);
-            jau_append_string(sb, "%s[valid %s]", classType(), isValid());
+            jau_append_string(sb, "%s{valid %s}", classType(), isValid());
             return sb;
         }
     };
