@@ -11,6 +11,7 @@
 #include <cassert>
 #include <cstring>
 #include <string_view>
+#include "jau/utf8_common.hpp"
 
 #include <jau/utf8_dfa_decode.hpp>
 #include <jau/debug.hpp>
@@ -102,7 +103,8 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
                 const size_t bytes_pre = bytes_remaining;
                 codepoint = jau::utf8::dfa::next_codepoint(data_next, bytes_remaining);
                 // jau_fprintf(stderr, "- [%u]: <%#8x>, consumed %u, remaining %u\n", len, codepoint, bytes_pre-bytes_remaining, bytes_remaining);
-                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x>, consumed %u, remaining %u\n", len, expected-1, codepoint, bytes_pre-bytes_remaining, bytes_remaining);
+                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s', consumed %u, remaining %u\n",
+                    len, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint), bytes_pre-bytes_remaining, bytes_remaining);
                 ++len;
             }
             CHECK(expected == len);
@@ -116,7 +118,7 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
         for (const auto& [utf8, expected] : utf8_cases) {
             jau_fprintf(stderr, "04: [%u]: <%s>, codepoints %u\n", idx, std::string_view(reinterpret_cast<const char*>(utf8.data()), utf8.size()), expected);
             const auto [len, next] = jau::utf8::dfa::process_codepoints(utf8, [expected](uint32_t codepoint, size_t cp_idx) -> bool {
-                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x>\n", cp_idx, expected-1, codepoint);
+                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s'\n", cp_idx, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint));
                 return true;
             });
             CHECK(expected == len);
