@@ -84,10 +84,15 @@ TEST_CASE( "Endianess Test 00", "[endian]" ) {
     REQUIRE( is_little == isLittleEndian2());
 }
 
-// static std::string f( uint8_t v) { return "uint8_t, "+std::to_string(sizeof(v))+" bytes";}
-// static std::string f(  int8_t v) { return "int8_t, "+std::to_string(sizeof(v))+" bytes";}
-// static std::string f(uint16_t v) { return "uint16_t, "+std::to_string(sizeof(v))+" bytes";}
-// static std::string f( int16_t v) { return "int16_t, "+std::to_string(sizeof(v))+" bytes";}
+static std::string f( uint8_t v) { return "uint8_t, "+std::to_string(sizeof(v))+" bytes";}
+static std::string f(  int8_t v) { return "int8_t, "+std::to_string(sizeof(v))+" bytes";}
+static std::string f( char8_t v) { return "char8_t, "+std::to_string(sizeof(v))+" bytes";}
+static std::string f( char v) { return "char, "+std::to_string(sizeof(v))+" bytes";}
+// static std::string f( unsigned char v) { return "unsigned char, "+std::to_string(sizeof(v))+" bytes";}
+
+static std::string f(uint16_t v) { return "uint16_t, "+std::to_string(sizeof(v))+" bytes";}
+static std::string f( int16_t v) { return "int16_t, "+std::to_string(sizeof(v))+" bytes";}
+
 static std::string f(uint32_t v) { return "uint32_t, "+std::to_string(sizeof(v))+" bytes";}
 static std::string f( int32_t v) { return "int32_t, "+std::to_string(sizeof(v))+" bytes";}
 static std::string f(unsigned long long int v) { return "unsigned long long int, "+std::to_string(sizeof(v))+" bytes";}
@@ -98,15 +103,26 @@ static std::string f(long long int v) { return "long long int, "+std::to_string(
 static std::string f(long int v) { return "long int, "+std::to_string(sizeof(v))+" bytes";}
 
 template<typename T>
-static void print_typeinfo(int line, const std::string& tname) {
+static void print_typeinfo(int line, const std::string& tname, const jau::TypeTraitGroup verbosity=jau::TypeTraitGroup::NONE) {
     constexpr jau::type_info t = jau::make_ctti<T>();
     std::cerr << tname << " @ " << line << "\n";
     std::cerr << "- ctti: " << t.toString() << "\n";
-    jau::type_cue<T>::fprint(stderr, tname, jau::TypeTraitGroup::NONE);
+    jau::type_cue<T>::fprint(stderr, tname, verbosity);
     std::cerr << "------------------------------------------------------------------------------\n";
 }
 
-TEST_CASE( "Type Type Test 00", "[wordsize]" ) {
+TEST_CASE( "Type Test 01", "[bytesize]" ) {
+    jau::TypeTraitGroup verbosity = jau::TypeTraitGroup::TYPE_PROPERTIES; // | jau::TypeTraitGroup::PRIMARY_TYPE_CAT; // jau::TypeTraitGroup::ALL;
+    print_typeinfo<char>(__LINE__, "char", verbosity);
+    print_typeinfo<unsigned char>(__LINE__, "unsigned char", verbosity);
+    print_typeinfo<int8_t>(__LINE__, "int8_t", verbosity);
+    print_typeinfo<uint8_t>(__LINE__, "uint8_t", verbosity);
+    print_typeinfo<char8_t>(__LINE__, "char8_t", verbosity);
+    print_typeinfo<char16_t>(__LINE__, "char16_t", verbosity);
+    print_typeinfo<char32_t>(__LINE__, "char32_t", verbosity);
+}
+
+TEST_CASE( "Type Test 02", "[wordsize]" ) {
     /**
      * wasm 32bit
      * - int: 32-bit, int32_t
@@ -171,7 +187,16 @@ TEST_CASE( "Type Type Test 00", "[wordsize]" ) {
     print_typeinfo<jau::float64_t>(__LINE__, "float64_t");
 }
 
-TEST_CASE( "Type Overload Test 01", "[wordsize]" ) {
+TEST_CASE( "Type Overload Test 03", "[wordsize]" ) {
+    char v_c = 'a';
+    unsigned char v_uc = 'a';
+    int8_t v_i8 = 'a';
+    uint8_t v_u8 = 'a';
+    char8_t v_c8 = 'a';
+
+    int16_t v_i16 = 42;
+    uint16_t v_u16 = 42;
+
     unsigned v_u = 17;
     int v_i = 17;
     unsigned long v_ul = 42;
@@ -191,12 +216,22 @@ TEST_CASE( "Type Overload Test 01", "[wordsize]" ) {
     static_assert(sizeof(uint64_t) == sizeof(unsigned long) || sizeof(uint32_t) == sizeof(unsigned long));
     static_assert(sizeof(uint64_t) == sizeof(jau::nsize_t) || sizeof(uint32_t) == sizeof(jau::nsize_t));
 
-    std::cout << "- unsigned          : " << f(v_u) << "\n"
+    std::cout << "- unsigned char     : " << f(v_uc) << "\n"
+              << "- char              : " << f(v_c) << "\n"
+              << "- int8_t            : " << f(v_i8) << "\n"
+              << "- uint8_t           : " << f(v_u8) << "\n"
+              << "- char8_t           : " << f(v_c8) << "\n\n"
+
+              << "- int16_t           : " << f(v_i16) << "\n"
+              << "- uint16_t          : " << f(v_u16) << "\n\n"
+
+              << "- unsigned          : " << f(v_u) << "\n"
               << "- int               : " << f(v_i) << "\n"
               << "- unsigned long     : "<< f(v_ul) << "\n"
               << "- long              : "<< f(v_l) << "\n"
               << "- unsigned long long: "<< f(v_ull) << "\n"
-              << "- long long         : "<< f(v_ll) << "\n"
+              << "- long long         : "<< f(v_ll) << "\n\n"
+
               << "- uint32_t          : " << f(v_u32) << "\n"
               << "-  int32_t          : " << f(v_i32) << "\n"
               << "- uint64_t          : " << f(v_u64) << "\n"

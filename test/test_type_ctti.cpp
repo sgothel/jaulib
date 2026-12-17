@@ -81,6 +81,10 @@ TEST_CASE( "CTTI Int Type Test 02", "[ctti][int]" ) {
     print_typeinfo<uint32_t>(__LINE__, "uint32_t");
     print_typeinfo<uint64_t>(__LINE__, "uint64_t");
 
+    print_typeinfo<char8_t> (__LINE__, "char8_t");
+    print_typeinfo<char16_t>(__LINE__, "char16_t");
+    print_typeinfo<char32_t>(__LINE__, "char32_t");
+
     {
         const jau::type_info u32_01 = jau::make_ctti<uint32_t>();
         const jau::type_info u32_02 = int_ctti::u32();
