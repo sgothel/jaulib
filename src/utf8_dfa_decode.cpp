@@ -24,26 +24,9 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include <jau/dfa_utf8_decode.hpp>
+#include <jau/utf8_dfa_decode.hpp>
 
-using namespace jau;
-
-std::string jau::dfa_utf8_decode(const uint8_t *buffer, const size_t buffer_size) {
-    uint32_t codepoint;
-    uint32_t state = DFA_UTF8_ACCEPT;
-    size_t byte_count;
-    const uint8_t *ibuffer = buffer;
-
-    for( byte_count = 0; byte_count < buffer_size && *ibuffer; byte_count++ ) {
-        if ( DFA_UTF8_REJECT == dfa_utf8_decode(state, codepoint, *ibuffer++) ) {
-            break; // not a valid byte for a utf8 stream, end here!
-        } // else DFA_UTF8_ACCEPT -> valid_utf8_chars++
-    }
-    if( 0 < byte_count ) {
-        return std::string( (const char*)buffer, byte_count );
-    }
-    return std::string();
-}
+using namespace jau::utf8::dfa;
 
 /************************************************************************/
 /************************************************************************/
@@ -87,7 +70,7 @@ static const uint8_t dfa_utf8d[] = {
     12,36,12,12,12,12,12,12,12,12,12,12,
 };
 
-uint32_t jau::dfa_utf8_decode(uint32_t & state, uint32_t & codep, const uint32_t byte_value) {
+uint32_t jau::utf8::dfa::decode(uint32_t & state, uint32_t & codep, const uint32_t byte_value) noexcept {
   const uint32_t type = dfa_utf8d[byte_value];
 
   codep = (state != DFA_UTF8_ACCEPT) ?
@@ -98,4 +81,72 @@ uint32_t jau::dfa_utf8_decode(uint32_t & state, uint32_t & codep, const uint32_t
   return state;
 }
 
+/************************************************************************/
+/************************************************************************/
+/************************************************************************/
 
+size_t jau::utf8::dfa::length(const uint8_t *buffer, const size_t buffer_len) noexcept {
+    uint32_t codepoint;
+    uint32_t state = DFA_UTF8_ACCEPT;
+    size_t i, count=0;
+
+    for (i = 0; i < buffer_len; ++i) {
+        if (!decode(state, codepoint, *buffer++)) {
+            ++count;
+        }
+    }
+    return state == DFA_UTF8_ACCEPT ? count : std::string::npos;
+}
+
+size_t jau::utf8::dfa::valid_length(const uint8_t *buffer, const size_t buffer_len) noexcept {
+    uint32_t codepoint;
+    uint32_t state = DFA_UTF8_ACCEPT;
+    size_t i, count=0;
+
+    for (i = 0; i < buffer_len; ++i) {
+        if (!decode(state, codepoint, *buffer++)) {
+            ++count;
+        } else if(state == DFA_UTF8_REJECT) {
+            break;
+        }
+    }
+    return count;
+}
+
+uint32_t jau::utf8::dfa::next_codepoint(const uint8_t *&buffer, size_t &buffer_len) noexcept {
+    uint32_t codepoint;
+    uint32_t state = DFA_UTF8_ACCEPT;
+    size_t i = 0;
+    const uint8_t *ibuffer = buffer;
+
+    while(i < buffer_len) {
+        ++i;
+        if (!decode(state, codepoint, *ibuffer++)) {
+            buffer = ibuffer;
+            buffer_len -=i;
+            return codepoint;
+        } else if(state == DFA_UTF8_REJECT) {
+            break;
+        }
+    }
+    buffer = ibuffer;
+    buffer_len -=i;
+    return jau::utf8::CODEPOINT_INVALID;
+}
+
+std::string jau::utf8::dfa::decode(const uint8_t *buffer, const size_t buffer_len) noexcept {
+    uint32_t codepoint;
+    uint32_t state = DFA_UTF8_ACCEPT;
+    size_t i;
+    const uint8_t *ibuffer = buffer;
+
+    for( i = 0; i < buffer_len; i++ ) {
+        if ( DFA_UTF8_REJECT == decode(state, codepoint, *ibuffer++) ) {
+            break; // not a valid byte for a utf8 stream, end here!
+        } // else DFA_UTF8_ACCEPT -> valid_utf8_chars++
+    }
+    if( 0 < i ) {
+        return std::string( (const char*)buffer, i );
+    }
+    return std::string();
+}
