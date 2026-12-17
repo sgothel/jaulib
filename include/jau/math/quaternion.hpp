@@ -474,7 +474,7 @@ class alignas(Value_type) Quaternion {
      * @return new Vec3 result
      * @see <a href="http://web.archive.org/web/20041029003853/http://www.j3d.org/matrix_faq/matrfaq_latest.html#Q63">Matrix-FAQ Q63</a>
      */
-    Vec3 rotateVector(const Vec3& in) noexcept {
+    Vec3 rotateVector(const Vec3& in) const noexcept {
         Vec3 out;
         rotateVector(in, out);
         return out;
@@ -487,7 +487,7 @@ class alignas(Value_type) Quaternion {
      * @return the given out store for chaining
      * @see <a href="http://web.archive.org/web/20041029003853/http://www.j3d.org/matrix_faq/matrfaq_latest.html#Q63">Matrix-FAQ Q63</a>
      */
-    Vec3& rotateVector(const Vec3& in, Vec3& out) noexcept {
+    Vec3& rotateVector(const Vec3& in, Vec3& out) const noexcept {
         if( in.is_zero() ) {
             out.set(0, 0, 0);
         } else {

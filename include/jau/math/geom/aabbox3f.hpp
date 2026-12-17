@@ -17,6 +17,7 @@
 #include <jau/functional.hpp>
 #include <jau/math/vec3f.hpp>
 #include <jau/math/mat4f.hpp>
+#include <jau/math/quaternion.hpp>
 
 namespace jau::math::geom {
 
@@ -131,6 +132,19 @@ namespace jau::math::geom {
             constexpr bool hasZeroArea2D() const noexcept { return jau::is_zero( area2D() ); }
 
             /**
+             * Copy given AABBox3f 'src' values to this AABBox3f.
+             *
+             * @param src source AABBox3f
+             * @return this AABBox3f for chaining
+             */
+            constexpr AABBox3f& copy(const AABBox3f &src) noexcept {
+                m_lo.set(src.m_lo);
+                m_hi.set(src.m_hi);
+                m_center.set(src.m_center);
+                return *this;
+            }
+
+            /**
              * Set size of the aabbox3f specifying the coordinates
              * of the low and high.
              *
@@ -212,7 +226,7 @@ namespace jau::math::geom {
                     mod = true;
                 }
                 if( !jau::is_zero(deltaTop) ) {
-                    m_lo.y += deltaTop;
+                    m_hi.y += deltaTop;
                     mod = true;
                 }
                 if( mod ) {
@@ -408,6 +422,150 @@ namespace jau::math::geom {
                        m_lo.y <= o.m_lo.y &&
                        m_lo.z <= o.m_lo.z;
             }
+            constexpr bool equals(const AABBox3f& o) const noexcept {
+                if( &o == this ) {
+                    return true;
+                }
+                return m_lo == o.m_lo && m_hi == o.m_hi;
+            }
+            constexpr bool operator==(const AABBox3f& rhs) const noexcept {
+                return equals(rhs);
+            }
+
+            /**
+             * Transform this box using the given Mat4f into {@code out}
+             * @param mat transformation Mat4f
+             * @param out the resulting AABBox3f
+             * @return the resulting AABBox3f for chaining
+             */
+            AABBox3f& transform(const Mat4f& mat, AABBox3f& out) const noexcept {
+                Vec3f tmp;
+                out.reset();
+                out.resize( mat.mulVec3(m_lo, tmp) );
+                out.resize( mat.mulVec3(m_hi, tmp) );
+                return out;
+            }
+
+            // XXXXX
+
+            /**
+             * Scale this aabbox3f by a constant around fixed center
+             *
+             * high and low is recomputed by scaling its distance to fixed center.
+             *
+             * @param s scale factor
+             * @return this aabbox3f for chaining
+             * @see scale2(float)
+             */
+            constexpr AABBox3f &scale(const float s) noexcept {
+                Vec3f tmp = m_hi - m_center;
+                tmp.scale(s);
+                m_hi = m_center + tmp;
+
+                tmp = m_lo - m_center;
+                tmp.scale(s);
+                m_lo = m_center + tmp;
+                return *this;
+            }
+
+            /**
+             * Scale this aabbox3f by constants around fixed center
+             *
+             * high and low is recomputed by scaling its distance to fixed center.
+             *
+             * @param sX horizontal scale factor
+             * @param sY vertical scale factor
+             * @param sZ Z-axis scale factor
+             * @return this aabbox3f for chaining
+             * @see scale2(float, float, float)
+             */
+            constexpr AABBox3f &scale(const float sX, const float sY, const float sZ) noexcept {
+                Vec3f tmp = m_hi - m_center;
+                tmp.mul(sX, sY, sZ);
+                m_hi = m_center + tmp;
+
+                tmp = m_lo - m_center;
+                tmp.mul(sX, sY, sZ);
+                m_lo = m_center + tmp;
+
+                return *this;
+            }
+
+            /**
+             * Scale this aabbox3f by a constant, recomputing center
+             *
+             * high and low is scaled and center recomputed.
+             *
+             * @param s scale factor
+             * @return this aabbox3f for chaining
+             * @see scale(float)
+             */
+            constexpr AABBox3f &scale2(const float s) noexcept {
+                m_hi.scale(s);
+                m_lo.scale(s);
+                computeCenter();
+                return *this;
+            }
+
+            /**
+             * Scale this aabbox3f by constants, recomputing center
+             *
+             * high and low is scaled and center recomputed.
+             *
+             * @param sX horizontal scale factor
+             * @param sY vertical scale factor
+             * @param sZ Z-axis scale factor
+             * @return this aabbox3f for chaining
+             * @see scale(float, float, float)
+             */
+            constexpr AABBox3f &scale2(const float sX, const float sY, const float sZ) noexcept {
+                m_hi.mul(sX, sY, sZ);
+                m_lo.mul(sX, sY, sZ);
+                computeCenter();
+                return *this;
+            }
+
+            /**
+             * Translate this aabbox3f by a vector
+             * @param dx the translation x-component
+             * @param dy the translation y-component
+             * @param dz the translation z-component
+             * @return this aabbox3f for chaining
+             */
+            constexpr AABBox3f &translate(const float dx, const float dy, const float dz) noexcept {
+                m_lo.add(dx, dy, dz);
+                m_hi.add(dx, dy, dz);
+                computeCenter();
+                return *this;
+            }
+
+            /**
+             * Translate this aabbox3f by a vector
+             * @param t the translation vector
+             * @return this aabbox3f for chaining
+             */
+            constexpr AABBox3f &translate(const Vec3f &t) noexcept {
+                m_lo.add(t);
+                m_hi.add(t);
+                computeCenter();
+                return *this;
+            }
+
+            /**
+             * Rotate this aabbox3f by a quaternion
+             * @param quat the Quaternion used for rotation
+             * @return this aabbox3f for chaining
+             */
+            AABBox3f &rotate(const Quat4f &quat) noexcept {
+                quat.rotateVector(m_lo, m_lo);
+                quat.rotateVector(m_hi, m_hi);
+                computeCenter();
+                return *this;
+            }
+
+            //
+            // intersection, space-mapping etc ..
+            //
 
             /**
              * Check if there is a common region between this AABBox and the passed
@@ -761,30 +919,6 @@ namespace jau::math::geom {
                     }
                 }
                 return true; // ray hits box
-            }
-
-            constexpr bool equals(const AABBox3f& o) const noexcept {
-                if( &o == this ) {
-                    return true;
-                }
-                return m_lo == o.m_lo && m_hi == o.m_hi;
-            }
-            constexpr bool operator==(const AABBox3f& rhs) const noexcept {
-                return equals(rhs);
-            }
-
-            /**
-             * Transform this box using the given Mat4f into {@code out}
-             * @param mat transformation Mat4f
-             * @param out the resulting AABBox3f
-             * @return the resulting AABBox3f for chaining
-             */
-            AABBox3f& transform(const Mat4f& mat, AABBox3f& out) const noexcept {
-                Vec3f tmp;
-                out.reset();
-                out.resize( mat.mulVec3(m_lo, tmp) );
-                out.resize( mat.mulVec3(m_hi, tmp) );
-                return out;
             }
 
             /**
