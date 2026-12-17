@@ -58,56 +58,69 @@ namespace jau::utf8::dfa {
     uint32_t decode(uint32_t & state, uint32_t & codepoint, const uint32_t byte_value) noexcept;
 
     /**
-     * Returns codepoint length of valid UTF-8 characters within buffer
-     * in the range up to buffer_len or until EOS.
+     * Returns number of codepoints of valid UTF-8 characters within data
+     * in the range [data..data_end) or until an invalid codepoint has been reached.
      *
      * In case a non UTF-8 character has been detected, std::string::npos is being returned.
      *
      * Method utilizes a finite state machine detecting variable length UTF-8 codes.
      * See Bjoern Hoehrmann's site <http://bjoern.hoehrmann.de/utf-8/decoder/dfa/> for details.
+     * @param data pointing to the beginning of the string
+     * @param data_end pointing to the character following the last character of the string
+     * @return number of codepoints between [data..data_end)
+     *         or std::string::npos if an invalid codepoint has been reached
      */
-    size_t length(const uint8_t *buffer, const size_t buffer_len) noexcept;
+    size_t length(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
-     * Returns codepoint length of valid consecutive UTF-8 characters within buffer
-     * in the range up to buffer_len or until EOS.
+     * Returns number of codepoints of valid consecutive UTF-8 characters within data
+     * in the range [data..data_end) or until an invalid codepoint has been reached.
      *
      * In case a non UTF-8 character has been detected,
      * the content will be cut off and the decoding loop ends.
      *
      * Method utilizes a finite state machine detecting variable length UTF-8 codes.
      * See Bjoern Hoehrmann's site <http://bjoern.hoehrmann.de/utf-8/decoder/dfa/> for details.
+     * @param data pointing to the beginning of the string
+     * @param data_end pointing to the character following the last character of the string
+     * @return number of valid codepoints between [data..data_end)
      */
-    size_t valid_length(const uint8_t *buffer, const size_t buffer_len) noexcept;
+    size_t valid_length(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
-     * Returns next codepoint of valid consecutive UTF-8 characters within buffer
-     * in the range up to buffer_len or until EOS.
+     * Returns next codepoint of valid consecutive UTF-8 characters within
+     * range [data_next .. data_end) or an invalid codepoint has been reached.
      *
-     * The given `buffer` is increased by the number of consumed bytes
-     * and `buffer_len` decreased accordingly.
+     * The given `data_next` is increased by the number of consumed bytes.
      *
      * In case a non UTF-8 character has been detected, jau::utf8::CODEPOINT_INVALID is being returned
      * and caller should stop decoding.
      *
      * Method utilizes a finite state machine detecting variable length UTF-8 codes.
      * See Bjoern Hoehrmann's site <http://bjoern.hoehrmann.de/utf-8/decoder/dfa/> for details.
+     *
+     * @param data_next reference to a `uint8_t *` pointing to the next byte of the string, will be increased
+     * @param data_end pointing to the character following the last character of the string
+     * @return the next codepoint, or jau::utf8::CODEPOINT_INVALID
      */
-    uint32_t next_codepoint(const uint8_t *&buffer, size_t &buffer_len) noexcept;
+    uint32_t next_codepoint(const uint8_t *&data_next, const uint8_t *data_end) noexcept;
 
     /**
      * \ingroup ByteUtils
      *
-     * Returns all valid consecutive UTF-8 characters within buffer
-     * in the range up to buffer_len or until EOS.
+     * Returns all valid consecutive UTF-8 characters within data
+     * range [data_next .. data_end) or an invalid codepoint has been reached.
      *
      * In case a non UTF-8 character has been detected,
      * the content will be cut off and the decoding loop ends.
      *
      * Method utilizes a finite state machine detecting variable length UTF-8 codes.
      * See Bjoern Hoehrmann's site <http://bjoern.hoehrmann.de/utf-8/decoder/dfa/> for details.
+     * @param data pointing to the beginning of the string
+     * @param data_end pointing to the character following the last character of the string
+     * @return UTF8 string within valid codepoint range
      */
-    std::string decode(const uint8_t *buffer, const size_t buffer_len) noexcept;
+    std::string decode(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
      * Visitor passed to process_codepoints
@@ -120,7 +133,7 @@ namespace jau::utf8::dfa {
     struct ProcessResult {
         /** Number of processed codepoints. */
         size_t count;
-        /** Pointer to next byte in buffer after processing ends. */
+        /** Pointer to next byte in data after processing ends. */
         const uint8_t *next;
     };
 
@@ -134,9 +147,9 @@ namespace jau::utf8::dfa {
         size_t len = 0;
         uint32_t codepoint = 0;
         const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
-        size_t bytes_remaining = utf8.size();
-        while (bytes_remaining > 0 && jau::utf8::CODEPOINT_INVALID != codepoint) {
-            codepoint = jau::utf8::dfa::next_codepoint(data_next, bytes_remaining);
+        const uint8_t *data_end = data_next + utf8.size();
+        while (data_next < data_end && jau::utf8::CODEPOINT_INVALID != codepoint) {
+            codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end);
             if (!visitor(codepoint, len)) {
                 return {.count=len, .next=data_next};
             }

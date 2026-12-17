@@ -74,8 +74,10 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
         // jau::utf8::dfa::length_valid
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
-            jau_fprintf(stderr, "01: [%u]: <%s>\n", idx, std::string_view(reinterpret_cast<const char*>(utf8.data()), utf8.size()));
-            const size_t got = jau::utf8::dfa::valid_length(reinterpret_cast<const uint8_t*>(utf8.data()), utf8.size());
+            jau_fprintf(stderr, "01: [%u]: <%s>\n", idx, jau::utf8::make_stringview(utf8));
+            const uint8_t *data = reinterpret_cast<const uint8_t*>(utf8.data());
+            const uint8_t *data_end = data + utf8.size();
+            const size_t got = jau::utf8::dfa::valid_length(data, data_end);
             CHECK(expected == got);
             ++idx;
         }
@@ -84,31 +86,31 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
         // jau::utf8::dfa::length
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
-            jau_fprintf(stderr, "02: [%u]: <%s>\n", idx, std::string_view(reinterpret_cast<const char*>(utf8.data()), utf8.size()));
-            const size_t got = jau::utf8::dfa::length(reinterpret_cast<const uint8_t*>(utf8.data()), utf8.size());
+            jau_fprintf(stderr, "02: [%u]: <%s>\n", idx, jau::utf8::make_stringview(utf8));
+            const uint8_t *data = reinterpret_cast<const uint8_t*>(utf8.data());
+            const uint8_t *data_end = data + utf8.size();
+            const size_t got = jau::utf8::dfa::length(data, data_end);
             CHECK(expected == got);
             ++idx;
         }
     }
     {
-        // uint32_t decode_one(const uint8_t **buffer, size_t &buffer_len) noexcept;
+        // uint32_t next_codepoint(const uint8_t *&data_next, const uint8_t *data_end)
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
             jau_fprintf(stderr, "03: [%u]: <%s>, codepoints %u\n", idx, std::string_view(reinterpret_cast<const char*>(utf8.data()), utf8.size()), expected);
             size_t len = 0;
             uint32_t codepoint = 0;
             const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
-            size_t bytes_remaining = utf8.size();
-            while (bytes_remaining > 0 && jau::utf8::CODEPOINT_INVALID != codepoint) {
-                const size_t bytes_pre = bytes_remaining;
-                codepoint = jau::utf8::dfa::next_codepoint(data_next, bytes_remaining);
-                // jau_fprintf(stderr, "- [%u]: <%#8x>, consumed %u, remaining %u\n", len, codepoint, bytes_pre-bytes_remaining, bytes_remaining);
-                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s', consumed %u, remaining %u\n",
-                    len, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint), bytes_pre-bytes_remaining, bytes_remaining);
+            const uint8_t *data_end = data_next + utf8.size();
+            while (data_next < data_end && jau::utf8::CODEPOINT_INVALID != codepoint) {
+                codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end);
+                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s', remaining %u\n",
+                    len, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint), data_end-data_next);
                 ++len;
             }
             CHECK(expected == len);
-            CHECK(0 == bytes_remaining);
+            CHECK(data_next == data_end);
             ++idx;
         }
     }
