@@ -103,8 +103,9 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
             uint32_t codepoint = 0;
             const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
             const uint8_t *data_end = data_next + utf8.size();
-            while (data_next < data_end && jau::utf8::CODEPOINT_INVALID != codepoint) {
-                codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end);
+            while (data_next < data_end &&
+                   jau::utf8::CODEPOINT_INVALID != (codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end)) )
+            {
                 jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s', remaining %u\n",
                     len, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint), data_end-data_next);
                 ++len;

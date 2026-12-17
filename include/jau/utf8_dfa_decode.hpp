@@ -148,8 +148,9 @@ namespace jau::utf8::dfa {
         uint32_t codepoint = 0;
         const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
         const uint8_t *data_end = data_next + utf8.size();
-        while (data_next < data_end && jau::utf8::CODEPOINT_INVALID != codepoint) {
-            codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end);
+        while (data_next < data_end &&
+               jau::utf8::CODEPOINT_INVALID != (codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end)) )
+        {
             if (!visitor(codepoint, len)) {
                 return {.count=len, .next=data_next};
             }

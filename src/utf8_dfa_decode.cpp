@@ -135,10 +135,7 @@ std::string jau::utf8::dfa::decode(const uint8_t *data, const uint8_t *data_end)
     uint32_t state = DFA_UTF8_ACCEPT;
     const uint8_t *idata = data;
 
-    while(idata < data_end) {
-        if ( DFA_UTF8_REJECT == decode(state, codepoint, *idata++) ) {
-            break; // not a valid byte for a utf8 stream, end here!
-        } // else DFA_UTF8_ACCEPT -> valid_utf8_chars++
+    while(idata < data_end && DFA_UTF8_REJECT != decode(state, codepoint, *idata++)) { // NOLINT(bugprone-inc-dec-in-conditions)
     }
     return std::string( (const char*)data, idata - data );
 }
