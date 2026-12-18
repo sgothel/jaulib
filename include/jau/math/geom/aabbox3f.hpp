@@ -275,7 +275,6 @@ namespace jau::math::geom {
              * Resize the aabbox3f to encapsulate another AABox, which will be <i>transformed</i> on the fly first.
              * @param newBox aabbox3f to be encapsulated in
              * @param transform the transform function, applied on <i>newBox</i> on the fly
-             * @param tmpV3 temporary storage
              * @return this aabbox3f for chaining
              */
             AABBox3f& resize(const AABBox3f& newBox, transform_vec3f_func& transform) noexcept {
@@ -940,9 +939,6 @@ namespace jau::math::geom {
              * @param mat4PMv [projection] x [modelview] matrix, i.e. P x Mv
              * @param viewport viewport rectangle
              * @param useCenterZ
-             * @param vec3Tmp0 3 component vector for temp storage
-             * @param vec4Tmp1 4 component vector for temp storage
-             * @param vec4Tmp2 4 component vector for temp storage
              * @return
              */
             AABBox3f& mapToWindow(AABBox3f& result, const Mat4f& mat4PMv, const Recti& viewport, bool useCenterZ) const noexcept {

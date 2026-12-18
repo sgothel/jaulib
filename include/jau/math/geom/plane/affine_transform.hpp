@@ -285,23 +285,28 @@ namespace jau::math::geom::plane {
             return *this;
         }
 
-        AffineTransform& translate(const float mx, const float my, AffineTransform& tmp) noexcept {
+        AffineTransform& translate(const float mx, const float my) noexcept {
+            AffineTransform tmp;
             return concat(tmp.setToTranslation(mx, my));
         }
 
-        AffineTransform& scale(const float scx, const float scy, AffineTransform& tmp) noexcept {
+        AffineTransform& scale(const float scx, const float scy) noexcept {
+            AffineTransform tmp;
             return concat(tmp.setToScale(scx, scy));
         }
 
-        AffineTransform& shear(const float shx, const float shy, AffineTransform& tmp) noexcept {
+        AffineTransform& shear(const float shx, const float shy) noexcept {
+            AffineTransform tmp;
             return concat(tmp.setToShear(shx, shy));
         }
 
-        AffineTransform& rotate(const float angle, AffineTransform& tmp) noexcept {
+        AffineTransform& rotate(const float angle) noexcept {
+            AffineTransform tmp;
             return concat(tmp.setToRotation(angle));
         }
 
-        AffineTransform& rotate(const float angle, const float px, const float py, AffineTransform& tmp) noexcept {
+        AffineTransform& rotate(const float angle, const float px, const float py) noexcept {
+            AffineTransform tmp;
             return concat(tmp.setToRotation(angle, px, py));
         }
 
@@ -522,11 +527,10 @@ namespace jau::math::geom::plane {
         }
 
         /**
-         * Resize the aabbox3f to encapsulate another AABox, which will be <i>transformed</i> on the fly first.
+         * Resize the aabbox3f to encapsulate another AABox, which will be `transformed` on the fly first.
+         * @param box aabbox3f to be resized (also the return reference)
          * @param newBox aabbox3f to be encapsulated in
-         * @param t the {@link AffineTransform} applied on <i>newBox</i> on the fly
-         * @param tmpV3 temporary storage
-         * @return this aabbox3f for chaining
+         * @return the given aabbox3f `box` ref for chaining
          */
         AABBox3f& resizeBox(AABBox3f& box, const AABBox3f& newBox) noexcept {
             AABBox3f::transform_vec3f_func transform = jau::bind_member(this, &AffineTransform::transformVec3f);

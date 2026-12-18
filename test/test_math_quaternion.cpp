@@ -726,7 +726,7 @@ TEST_CASE( "Test 24 Axes", "[quaternion][linear_algebra][math]" ) {
     Quat4f quat2 = Quat4f().setFromMat(rotMat);
     REQUIRE(quat2 == quat1);
 
-    quat1.toAxes(xAxis, yAxis, zAxis, rotMat);
+    quat1.toAxes(xAxis, yAxis, zAxis);
     quat2.setFromAxes(xAxis, yAxis, zAxis);
     REQUIRE(quat0 == quat2);
     REQUIRE(quat1 == quat2);

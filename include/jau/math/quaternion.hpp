@@ -1104,25 +1104,13 @@ class alignas(Value_type) Quaternion {
      * @param xAxis vector representing the <i>orthogonal</i> x-axis of the coordinate system.
      * @param yAxis vector representing the <i>orthogonal</i> y-axis of the coordinate system.
      * @param zAxis vector representing the <i>orthogonal</i> m_z-axis of the coordinate system.
-     * @param tmp temporary Matrix4 used for toMatrix()
      */
-    constexpr void toAxes(Vec3& xAxis, Vec3& yAxis, Vec3& zAxis, Matrix4<value_type>& tmp) const noexcept {
+    constexpr void toAxes(Vec3& xAxis, Vec3& yAxis, Vec3& zAxis) const noexcept {
+        Matrix4<value_type> tmp;
         toMatrix(tmp);
         tmp.getColumn(2, zAxis);
         tmp.getColumn(1, yAxis);
         tmp.getColumn(0, xAxis);
-    }
-
-    /**
-     * Extracts this quaternion's <i>orthogonal</i> rotation axes.
-     *
-     * @param xAxis vector representing the <i>orthogonal</i> x-axis of the coordinate system.
-     * @param yAxis vector representing the <i>orthogonal</i> y-axis of the coordinate system.
-     * @param zAxis vector representing the <i>orthogonal</i> m_z-axis of the coordinate system.
-     */
-    constexpr void toAxes(Vec3& xAxis, Vec3& yAxis, Vec3& zAxis) const noexcept {
-        Matrix4<value_type> tmp;
-        toAxes(xAxis, yAxis, zAxis, tmp);
     }
 
     //
