@@ -127,6 +127,8 @@ Language requirements
 
 See [supported platforms](PLATFORMS.md) for details.
 
+<a name="build"></a>
+
 ## Building Binaries
 It is advised to include this library into your main project, e.g. as a git-submodule.
 
