@@ -1,8 +1,7 @@
 /*
  * Author: Sven Gothel <sgothel@jausoft.com>
  * Copyright (c) 2008-2010 Bjoern Hoehrmann <bjoern@hoehrmann.de> (see details below)
- * Copyright (c) 2020 Gothel Software e.K.
- * Copyright (c) 2020 ZAFENA AB
+ * Copyright (c) 2020-2026 Gothel Software e.K.
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,9 +23,7 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#include <jau/utf8_dfa_decode.hpp>
-
-using namespace jau::utf8::dfa;
+#include <jau/utf_dfa_decode.hpp>
 
 /************************************************************************/
 /************************************************************************/
@@ -70,7 +67,7 @@ static const uint8_t dfa_utf8d[] = {
     12,36,12,12,12,12,12,12,12,12,12,12,
 };
 
-uint32_t jau::utf8::dfa::decode(uint32_t & state, uint32_t & codep, const uint32_t byte_value) noexcept {
+uint32_t jau::utf::dfa::decode_u8(uint32_t & state, uint32_t & codep, const uint32_t byte_value) noexcept {
   const uint32_t type = dfa_utf8d[byte_value];
 
   codep = (state != DFA_UTF8_ACCEPT) ?
@@ -85,26 +82,26 @@ uint32_t jau::utf8::dfa::decode(uint32_t & state, uint32_t & codep, const uint32
 /************************************************************************/
 /************************************************************************/
 
-size_t jau::utf8::dfa::length(const uint8_t *data, const uint8_t *data_end) noexcept {
+size_t jau::utf::dfa::length_u8(const uint8_t *data, const uint8_t *data_end) noexcept {
     uint32_t codepoint;
     uint32_t state = DFA_UTF8_ACCEPT;
     size_t count=0;
 
     while(data < data_end) {
-        if (!decode(state, codepoint, *data++)) {
+        if (!decode_u8(state, codepoint, *data++)) {
             ++count;
         }
     }
     return state == DFA_UTF8_ACCEPT ? count : std::string::npos;
 }
 
-size_t jau::utf8::dfa::valid_length(const uint8_t *data, const uint8_t *data_end) noexcept {
+size_t jau::utf::dfa::valid_length_u8(const uint8_t *data, const uint8_t *data_end) noexcept {
     uint32_t codepoint;
     uint32_t state = DFA_UTF8_ACCEPT;
     size_t count=0;
 
     while(data < data_end) {
-        if (!decode(state, codepoint, *data++)) {
+        if (!decode_u8(state, codepoint, *data++)) {
             ++count;
         } else if(state == DFA_UTF8_REJECT) {
             break;
@@ -113,13 +110,13 @@ size_t jau::utf8::dfa::valid_length(const uint8_t *data, const uint8_t *data_end
     return count;
 }
 
-uint32_t jau::utf8::dfa::next_codepoint(const uint8_t *&data_next, const uint8_t *data_end) noexcept {
+uint32_t jau::utf::dfa::next_codepoint_u8(const uint8_t *&data_next, const uint8_t *data_end) noexcept {
     uint32_t codepoint;
     uint32_t state = DFA_UTF8_ACCEPT;
     const uint8_t *data = data_next;
 
     while(data < data_end) {
-        if (!decode(state, codepoint, *data++)) {
+        if (!decode_u8(state, codepoint, *data++)) {
             data_next = data;
             return codepoint;
         } else if(state == DFA_UTF8_REJECT) {
@@ -127,15 +124,15 @@ uint32_t jau::utf8::dfa::next_codepoint(const uint8_t *&data_next, const uint8_t
         }
     }
     data_next = data;
-    return jau::utf8::CODEPOINT_INVALID;
+    return jau::utf::CODEPOINT_INVALID;
 }
 
-std::string jau::utf8::dfa::decode(const uint8_t *data, const uint8_t *data_end) noexcept {
+std::string jau::utf::dfa::decode_u8(const uint8_t *data, const uint8_t *data_end) noexcept {
     uint32_t codepoint;
     uint32_t state = DFA_UTF8_ACCEPT;
     const uint8_t *idata = data;
 
-    while(idata < data_end && DFA_UTF8_REJECT != decode(state, codepoint, *idata++)) { // NOLINT(bugprone-inc-dec-in-conditions)
+    while(idata < data_end && DFA_UTF8_REJECT != decode_u8(state, codepoint, *idata++)) { // NOLINT(bugprone-inc-dec-in-conditions)
     }
     return std::string( (const char*)data, idata - data );
 }

@@ -11,9 +11,9 @@
 #include <cassert>
 #include <cstring>
 #include <string_view>
-#include "jau/utf8_common.hpp"
 
-#include <jau/utf8_dfa_decode.hpp>
+#include <jau/utf_common.hpp>
+#include <jau/utf_dfa_decode.hpp>
 #include <jau/debug.hpp>
 #include <jau/functional.hpp>
 
@@ -68,28 +68,27 @@ static const std::vector<Utf8Case> utf8_cases = { // NOLINT(bugprone-throwing-st
 // NOLINTEND(modernize-use-designated-initializers)
 
 
-/**/
 TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
     {
-        // jau::utf8::dfa::length_valid
+        // jau::utf::dfa::length_valid
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
-            jau_fprintf(stderr, "01: [%u]: <%s>\n", idx, jau::utf8::make_stringview(utf8));
+            jau_fprintf(stderr, "01: [%u]: <%s>\n", idx, jau::utf::make_stringview(utf8));
             const uint8_t *data = reinterpret_cast<const uint8_t*>(utf8.data());
             const uint8_t *data_end = data + utf8.size();
-            const size_t got = jau::utf8::dfa::valid_length(data, data_end);
+            const size_t got = jau::utf::dfa::valid_length_u8(data, data_end);
             CHECK(expected == got);
             ++idx;
         }
     }
     {
-        // jau::utf8::dfa::length
+        // jau::utf::dfa::length
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
-            jau_fprintf(stderr, "02: [%u]: <%s>\n", idx, jau::utf8::make_stringview(utf8));
+            jau_fprintf(stderr, "02: [%u]: <%s>\n", idx, jau::utf::make_stringview(utf8));
             const uint8_t *data = reinterpret_cast<const uint8_t*>(utf8.data());
             const uint8_t *data_end = data + utf8.size();
-            const size_t got = jau::utf8::dfa::length(data, data_end);
+            const size_t got = jau::utf::dfa::length_u8(data, data_end);
             CHECK(expected == got);
             ++idx;
         }
@@ -104,10 +103,11 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
             const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
             const uint8_t *data_end = data_next + utf8.size();
             while (data_next < data_end &&
-                   jau::utf8::CODEPOINT_INVALID != (codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end)) )
+                   jau::utf::CODEPOINT_INVALID != (codepoint = jau::utf::dfa::next_codepoint_u8(data_next, data_end)) )
             {
-                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s', remaining %u\n",
-                    len, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint), data_end-data_next);
+                const bool printable = jau::utf::is_printable(codepoint);
+                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s' p=%s, remaining %u\n",
+                    len, expected-1, codepoint, printable ? jau::utf::codepointToUTF8(codepoint) : "", printable, data_end-data_next);
                 ++len;
             }
             CHECK(expected == len);
@@ -120,12 +120,37 @@ TEST_CASE( "UTF8 DFA Decode Test 00", "[utf8][utf8::dfa][decode]" ) {
         size_t idx = 0;
         for (const auto& [utf8, expected] : utf8_cases) {
             jau_fprintf(stderr, "04: [%u]: <%s>, codepoints %u\n", idx, std::string_view(reinterpret_cast<const char*>(utf8.data()), utf8.size()), expected);
-            const auto [len, next] = jau::utf8::dfa::process_codepoints(utf8, [expected](uint32_t codepoint, size_t cp_idx) -> bool {
-                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s'\n", cp_idx, expected-1, codepoint, jau::utf8::codepointToUTF8(codepoint));
+            const auto [len, next] = jau::utf::dfa::process_codepoints_u8(utf8, [expected](uint32_t codepoint, size_t cp_idx) -> bool {
+                const bool printable = jau::utf::is_printable(codepoint);
+                jau_fprintf(stderr, "- [%2u/%2u]: <%8.8x> '%s' p=%s\n",
+                    cp_idx, expected-1, codepoint, printable ? jau::utf::codepointToUTF8(codepoint) : "", printable);
                 return true;
             });
             CHECK(expected == len);
             ++idx;
         }
     }
+}
+
+TEST_CASE( "UTF Printable Codepoint Test 00", "[utf8][utf8][printable]" ) {
+    CHECK(!jau::utf::is_printable(0));
+    CHECK( jau::utf::is_printable('A'));
+    CHECK( jau::utf::is_printable(0x1F600));  // 😀
+    CHECK(!jau::utf::is_printable('\n'));
+    CHECK(!jau::utf::is_printable(0x7F));     // DEL
+
+    CHECK( jau::utf::is_printable(0x1FFF));   // just below surrogates
+    CHECK( jau::utf::is_printable(0x200A));   // hair space (Zs — visible)
+    CHECK(!jau::utf::is_printable(0x200B));   // zero-width space (Cf)
+    CHECK( jau::utf::is_printable(0x20AC));   // €
+    CHECK( jau::utf::is_printable(0x2122));   // ™ — was wrongly excluded before
+    CHECK( jau::utf::is_printable(0x4E2D));   // 中
+
+    CHECK(!jau::utf::is_printable(0xD800));   // first surrogate, surrogate half
+    CHECK(!jau::utf::is_printable(0xDFFF));   // last surrogate
+    CHECK(!jau::utf::is_printable(0xE000));   // first private use
+    CHECK(!jau::utf::is_printable(0xF8FF));   // last private use
+    CHECK( jau::utf::is_printable(0xF900));   // CJK ideograph, just past PUA
+
+    CHECK(!jau::utf::is_printable(0x110000)); // out of range
 }

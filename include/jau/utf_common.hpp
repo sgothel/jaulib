@@ -1,8 +1,6 @@
 /*
  * Author: Sven Gothel <sgothel@jausoft.com>
- * Copyright (c) 2008-2010 Bjoern Hoehrmann <bjoern@hoehrmann.de> (see details below)
- * Copyright (c) 2020 Gothel Software e.K.
- * Copyright (c) 2020 ZAFENA AB
+ * Copyright (c) 2026 Gothel Software e.K.
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,24 +22,24 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef JAU_UTF8_COMMON_HPP_
-#define JAU_UTF8_COMMON_HPP_
+#ifndef JAU_UTF_COMMON_HPP_
+#define JAU_UTF_COMMON_HPP_
 
-#include <limits>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <string_view>
 
 #include <jau/string_util.hpp>
 
-namespace jau::utf8 {
-    /** @defgroup UTF8Utils UTF8 Utilities
-     * UTF8 utility functions.
+namespace jau::utf {
+    /** @defgroup UTFUtils UTF Utilities
+     * UTF utility functions.
      *
      * @{
      */
 
-    inline static constexpr uint32_t CODEPOINT_INVALID  = std::numeric_limits<uint32_t>::max();
+    inline constexpr uint32_t CODEPOINT_INVALID  = std::numeric_limits<uint32_t>::max();
 
     /**
      * Conversion from std::u8string_view (pointer from char8_t to char),
@@ -135,8 +133,19 @@ namespace jau::utf8 {
         return utf16ToUtf8(codepointToUTF16(codepoint));
     }
 
+    /**
+     * Returns true if given UTF codepoint is a printable (visible), otherwise false
+     *
+     * Take the result w/ a grain of salt. At least the underlying table tries to avoid false negatives,
+     * i.e. is biased to return true here.
+     *
+     * The `Noncharacter_Code_Point` has been replace w/ the UCD spec w/ a reduced `noncharacter` comment tag.
+     * A proper parser might help, but needs to be completed - see `build_tools/gen_unicode_nonprintable_table.cpp`.
+     */
+    bool is_printable(uint32_t codepoint) noexcept;
+
     /**@}*/
 
-} /* namespace jau */
+} /* namespace jau::utf */
 
-#endif /* JAU_UTF8_COMMON_HPP_ */
+#endif /* JAU_UTF_COMMON_HPP_ */

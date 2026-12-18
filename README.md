@@ -44,7 +44,7 @@ Up to date API documentation can be found:
   * [OS Support](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__OSSup.html)
   * [String Utilities](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__StringUtils.html)
     * [jau::cfmt](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__StringCFormat.html#jau_cfmt_header)
-    * [jau::utf8](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__UTF8Utils.html)
+    * [jau::utf](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__UTFUtils.html)
   * [System and OS Utilities](https://jausoft.com/projects/jaulib/build/documentation/cpp/html/group__SysUtils.html)
 
 * [Java API Doc](https://jausoft.com/projects/jaulib/build/documentation/java/html/index.html).

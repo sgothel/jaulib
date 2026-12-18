@@ -14,7 +14,8 @@ set (jaulib_LIB_SRCS
   byte_stream.cpp
   cpuid.cpp
   debug.cpp
-  utf8_dfa_decode.cpp
+  utf_common.cpp
+  utf_utf8_dfa_decode.cpp
   environment.cpp
   eui48.cpp
   file_util.cpp

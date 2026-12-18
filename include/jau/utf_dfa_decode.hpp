@@ -1,8 +1,7 @@
 /*
  * Author: Sven Gothel <sgothel@jausoft.com>
  * Copyright (c) 2008-2010 Bjoern Hoehrmann <bjoern@hoehrmann.de> (see details below)
- * Copyright (c) 2020 Gothel Software e.K.
- * Copyright (c) 2020 ZAFENA AB
+ * Copyright (c) 2020-2026 Gothel Software e.K.
  *
  * Permission is hereby granted, free of charge, to any person obtaining
  * a copy of this software and associated documentation files (the
@@ -24,17 +23,17 @@
  * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 
-#ifndef JAU_UTF8_DFA_DECODE_HPP_
-#define JAU_UTF8_DFA_DECODE_HPP_
+#ifndef JAU_UTF_DFA_DECODE_HPP_
+#define JAU_UTF_DFA_DECODE_HPP_
 
 #include <string>
 #include <cstdint>
 
-#include <jau/utf8_common.hpp>
+#include <jau/utf_common.hpp>
 #include <jau/functional.hpp>
 
-namespace jau::utf8::dfa {
-    /** \addtogroup UTF8Utils
+namespace jau::utf::dfa {
+    /** \addtogroup UTFUtils
      *
      *  @{
      */
@@ -43,7 +42,7 @@ namespace jau::utf8::dfa {
     inline static constexpr uint32_t DFA_UTF8_REJECT = 12; ///< decode reached an invalid point
 
     /**
-     * Decode one unsigned byte.
+     * Decode one unsigned UTF-8 byte.
      *
      * Returns state
      * - DFA_UTF8_REJECT if stream has ended or has reached an invalid point.
@@ -55,7 +54,7 @@ namespace jau::utf8::dfa {
      * @param byte_value next unsigned byte to process, passed as uint32_t
      * @return the resulting state
      */
-    uint32_t decode(uint32_t & state, uint32_t & codepoint, const uint32_t byte_value) noexcept;
+    uint32_t decode_u8(uint32_t & state, uint32_t & codepoint, const uint32_t byte_value) noexcept;
 
     /**
      * Returns number of codepoints of valid UTF-8 characters within data
@@ -70,7 +69,7 @@ namespace jau::utf8::dfa {
      * @return number of codepoints between [data..data_end)
      *         or std::string::npos if an invalid codepoint has been reached
      */
-    size_t length(const uint8_t *data, const uint8_t *data_end) noexcept;
+    size_t length_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
      * Returns number of codepoints of valid consecutive UTF-8 characters within data
@@ -85,7 +84,7 @@ namespace jau::utf8::dfa {
      * @param data_end pointing to the character following the last character of the string
      * @return number of valid codepoints between [data..data_end)
      */
-    size_t valid_length(const uint8_t *data, const uint8_t *data_end) noexcept;
+    size_t valid_length_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
      * Returns next codepoint of valid consecutive UTF-8 characters within
@@ -103,11 +102,9 @@ namespace jau::utf8::dfa {
      * @param data_end pointing to the character following the last character of the string
      * @return the next codepoint, or jau::utf8::CODEPOINT_INVALID
      */
-    uint32_t next_codepoint(const uint8_t *&data_next, const uint8_t *data_end) noexcept;
+    uint32_t next_codepoint_u8(const uint8_t *&data_next, const uint8_t *data_end) noexcept;
 
     /**
-     * \ingroup ByteUtils
-     *
      * Returns all valid consecutive UTF-8 characters within data
      * range [data_next .. data_end) or an invalid codepoint has been reached.
      *
@@ -120,7 +117,7 @@ namespace jau::utf8::dfa {
      * @param data_end pointing to the character following the last character of the string
      * @return UTF8 string within valid codepoint range
      */
-    std::string decode(const uint8_t *data, const uint8_t *data_end) noexcept;
+    std::string decode_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
 
     /**
      * Visitor passed to process_codepoints
@@ -130,7 +127,7 @@ namespace jau::utf8::dfa {
      */
     typedef jau::function<bool(uint32_t codepoint, size_t cp_idx)> cp_visitor_t;
 
-    struct ProcessResult {
+    struct ProcessResultU8 {
         /** Number of processed codepoints. */
         size_t count;
         /** Pointer to next byte in data after processing ends. */
@@ -143,13 +140,13 @@ namespace jau::utf8::dfa {
      * @param visitor the callback to process each codepoint
      * @return number of processed codepoints and pointer to next byte in stream after processing ends
      */
-    constexpr ProcessResult process_codepoints(std::u8string_view utf8, cp_visitor_t visitor) noexcept {
+    constexpr ProcessResultU8 process_codepoints_u8(std::u8string_view utf8, cp_visitor_t visitor) noexcept {
         size_t len = 0;
         uint32_t codepoint = 0;
         const uint8_t *data_next = reinterpret_cast<const uint8_t*>(utf8.data());
         const uint8_t *data_end = data_next + utf8.size();
         while (data_next < data_end &&
-               jau::utf8::CODEPOINT_INVALID != (codepoint = jau::utf8::dfa::next_codepoint(data_next, data_end)) )
+               jau::utf::CODEPOINT_INVALID != (codepoint = jau::utf::dfa::next_codepoint_u8(data_next, data_end)) )
         {
             if (!visitor(codepoint, len)) {
                 return {.count=len, .next=data_next};
@@ -161,6 +158,6 @@ namespace jau::utf8::dfa {
 
     /**@}*/
 
-} /* namespace jau */
+} /* namespace jau::utf::dfa */
 
-#endif /* JAU_UTF8_DFA_DECODE_HPP_ */
+#endif /* JAU_UTF_DFA_DECODE_HPP_ */
