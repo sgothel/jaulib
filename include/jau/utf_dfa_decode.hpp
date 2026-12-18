@@ -71,6 +71,19 @@ namespace jau::utf::dfa {
      */
     size_t length_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
 
+    /// Convenient std::u8string_view wrapper of length_u8
+    constexpr size_t length_u8(std::u8string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return length_u8(data, data_end);
+    }
+    /// Convenient std::string_view wrapper of length_u8
+    constexpr size_t length_u8(std::string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return length_u8(data, data_end);
+    }
+
     /**
      * Returns number of codepoints of valid consecutive UTF-8 characters within data
      * in the range [data..data_end) or until an invalid codepoint has been reached.
@@ -85,6 +98,19 @@ namespace jau::utf::dfa {
      * @return number of valid codepoints between [data..data_end)
      */
     size_t valid_length_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
+
+    /// Convenient std::u8string_view wrapper of valid_length_u8
+    constexpr size_t valid_length_u8(std::u8string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return valid_length_u8(data, data_end);
+    }
+    /// Convenient std::string_view wrapper of valid_length_u8
+    constexpr size_t valid_length_u8(std::string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return valid_length_u8(data, data_end);
+    }
 
     /**
      * Returns next codepoint of valid consecutive UTF-8 characters within
@@ -118,6 +144,19 @@ namespace jau::utf::dfa {
      * @return UTF8 string within valid codepoint range
      */
     std::string decode_u8(const uint8_t *data, const uint8_t *data_end) noexcept;
+
+    /// Convenient std::u8string_view wrapper of decode_u8
+    constexpr std::string decode_u8(std::u8string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return decode_u8(data, data_end);
+    }
+    /// Convenient std::string_view wrapper of decode_u8
+    constexpr std::string decode_u8(std::string_view text) noexcept {
+        const uint8_t *data = reinterpret_cast<const uint8_t*>(text.data());
+        const uint8_t *data_end = data + text.size();
+        return decode_u8(data, data_end);
+    }
 
     /**
      * Visitor passed to process_codepoints
@@ -154,6 +193,11 @@ namespace jau::utf::dfa {
             ++len;
         }
         return {.count=len, .next=data_next};
+    }
+
+    /// Convenient std::string_view wrapper of process_codepoints_u8
+    constexpr ProcessResultU8 process_codepoints_u8(std::string_view utf8, cp_visitor_t visitor) noexcept {
+        return process_codepoints_u8(make_u8stringview(utf8), std::move(visitor));
     }
 
     /**@}*/
