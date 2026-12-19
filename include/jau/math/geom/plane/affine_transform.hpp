@@ -403,6 +403,18 @@ namespace jau::math::geom::plane {
         }
 
         /**
+         * Transform given AABBox3f with this transform matrix
+         * @param src AABBox3f to be transformed
+         * @return resulting AABBox3f
+         */
+        AABBox3f transform(const AABBox3f& src) const noexcept {
+            const Vec3f& lo = src.low();
+            const Vec3f& hi = src.high();
+            return AABBox3f( {lo.x * m00 + lo.y * m01 + m02, lo.x * m10 + lo.y * m11 + m12, lo.z},
+                             {hi.x * m00 + hi.y * m01 + m02, hi.x * m10 + hi.y * m11 + m12, hi.z});
+        }
+
+        /**
          * @param src
          * @param dst
          * @return dst for chaining
