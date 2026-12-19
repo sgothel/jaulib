@@ -10,7 +10,7 @@ This project provides general C++ collections, algorithms and utilities.
 
 `jaulib` was extracted from [Direct-BT](https://jausoft.com/cgit/direct_bt.git/about/) to enable general use and enforce better encapsulation,
 now it is utilized in multiple projects ranging from cryptography with [Cipherpack](https://jausoft.com/cgit/cipherpack.git/about/),
-over-the-air (OTA) updates to computer graphics with [Gamp](https://jausoft.com/cgit/gamp.git/about/).
+over-the-air (OTA) updates to computer graphics with [Typecast2](https://jausoft.com/cgit/typecast2.git/about/) and [Gamp](https://jausoft.com/cgit/gamp.git/about/).
 
 It also provides a basic mechanisms to create a thin Java JNI binding
 as well as some Java JNI bindings for a subset of `jaulib`.
