@@ -65,6 +65,7 @@ namespace jau::math::geom {
              */
             constexpr AABBox3f(const Point3f& bl_, const Point3f& tr_) noexcept
             : m_lo( bl_ ), m_hi( tr_ ) {
+                computeCenter();
             }
 
             constexpr AABBox3f(const AABBox3f& o) noexcept = default;
@@ -152,8 +153,11 @@ namespace jau::math::geom {
              * @param high max xyz-coordinates
              * @return this aabbox3f for chaining
              */
-            AABBox3f& setSize(const float low[], const float high[]) noexcept {
-                return setSize(low[0],low[1],low[2], high[0],high[1],high[2]);
+            constexpr AABBox3f& setSize(const Point3f& low, const Point3f& high) noexcept {
+                m_lo = low;
+                m_hi = high;
+                computeCenter();
+                return *this;
             }
 
             /**
@@ -168,25 +172,10 @@ namespace jau::math::geom {
              * @param hz max z-coordinate
              * @return this aabbox3f for chaining
              */
-            AABBox3f& setSize(const float lx, const float ly, const float lz,
-                              const float hx, const float hy, const float hz) noexcept {
+            constexpr AABBox3f& setSize(const float lx, const float ly, const float lz,
+                                        const float hx, const float hy, const float hz) noexcept {
                 m_lo.set(lx, ly, lz);
                 m_hi.set(hx, hy, hz);
-                computeCenter();
-                return *this;
-            }
-
-            /**
-             * Set size of the aabbox3f specifying the coordinates
-             * of the low and high.
-             *
-             * @param low min xyz-coordinates
-             * @param high max xyz-coordinates
-             * @return this aabbox3f for chaining
-             */
-            AABBox3f& setSize(const Vec3f& low, const Vec3f& high) noexcept {
-                m_lo = low;
-                m_hi = high;
                 computeCenter();
                 return *this;
             }
