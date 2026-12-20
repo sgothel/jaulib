@@ -204,4 +204,8 @@ namespace jau::utf::dfa {
 
 } /* namespace jau::utf::dfa */
 
+/** \example test_utf01.cpp
+ * This C++ unit test demonstrates UTF-8 decoding and codepoint handling.
+ */
+
 #endif /* JAU_UTF_DFA_DECODE_HPP_ */
