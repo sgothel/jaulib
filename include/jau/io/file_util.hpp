@@ -32,6 +32,7 @@
 #include <jau/basic_algos.hpp>
 #include <memory>
 #include <string>
+#include "jau/cstring_view.hpp"
 
 extern "C" {
     // #include <sys/stat.h>
@@ -55,7 +56,7 @@ namespace jau::io::fs {
     std::string get_cwd() noexcept;
 
     /** Change working directory */
-    bool chdir(const std::string& path) noexcept;
+    bool chdir(jau::cstring_view path) noexcept;
 
     /**
      * Returns the absolute path of given `relpath` if existing,
@@ -114,7 +115,7 @@ namespace jau::io::fs {
     bool isAbsolute(std::string_view path) noexcept;
 
     /** Returns true if path exists _and_ is accessible. */
-    bool exists(const std::string& path, bool verbose_on_error=false) noexcept;
+    bool exists(const jau::cstring_view path, bool verbose_on_error=false) noexcept;
 
     /**
      * Returns located asset directory if found, otherwise an empty string.
@@ -123,7 +124,7 @@ namespace jau::io::fs {
      * - cwd/`resources`/asset_file -> cwd/`resources`
      * - dirname(exe_path)/../share/"+asset_install_subdir/asset_file -> dirname(exe_path)/../share/"+asset_install_subdir
      */
-    std::string lookup_asset_dir(const char* exe_path, const char* asset_file, const char* asset_install_subdir) noexcept;
+    std::string lookup_asset_dir(std::string_view exe_path, std::string_view asset_file, std::string_view asset_install_subdir) noexcept;
 
     class file_stats; // fwd
 

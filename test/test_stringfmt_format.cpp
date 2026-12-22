@@ -19,18 +19,20 @@
 #include <cstring>
 #include <iostream>
 #include <string_view>
-#include "jau/ordered_atomic.hpp"
 
 #include <jau/basic_types.hpp>
 #include <jau/cpp_lang_util.hpp>
 #include <jau/cpp_pragma.hpp>
+#include <jau/cstring_view.hpp>
 #include <jau/float_types.hpp>
 #include <jau/int_types.hpp>
 #include <jau/string_cfmt.hpp>
 #include <jau/string_literal.hpp>
 #include <jau/string_util.hpp>
-#include <jau/test/catch2_ext.hpp>
 #include <jau/type_concepts.hpp>
+#include <jau/ordered_atomic.hpp>
+
+#include <jau/test/catch2_ext.hpp>
 
 #ifdef HAS_STD_FORMAT
     #include <format>
@@ -46,9 +48,13 @@ class SomeClass1 { // NOLINT(misc-use-internal-linkage): intend
   public:
     std::string toString() const { return "SomeClass1 toString"; }
 };
-class SomeClass2 { // NOLINT(misc-use-internal-linkage): intend
+class SomeClass2a{ // NOLINT(misc-use-internal-linkage): intend
   public:
-    std::string_view to_string() const { return "SomeClass2 toString"; }
+    std::string_view to_string() const { return "SomeClass2a toString"; }
+};
+class SomeClass2b{ // NOLINT(misc-use-internal-linkage): intend
+  public:
+    jau::cstring_view to_string() const { return "SomeClass2b toString"; }
 };
 class SomeClass3 { // NOLINT(misc-use-internal-linkage): intend
   public:
@@ -573,6 +579,7 @@ TEST_CASE("single_conversion", "[jau][std::string][jau::cfmt]") {
     const char sl1[] = "Hallo";
     std::string s2 = "World";
     std::string_view s2sv = s2;
+    jau::cstring_view s2csv = s2;
     const char *s2p = s2.c_str();
 
     {
@@ -626,6 +633,13 @@ TEST_CASE("single_conversion", "[jau][std::string][jau::cfmt]") {
         jau_format_checkLine("%?", s2sv);
         CHECK( 1 == jau::cfmt::check("%?", s2sv));
         CHECK( "World" == jau::cfmt::format("%?", s2sv));
+
+        jau_format_checkLine("%s", s2csv);
+        CHECK( 1 == jau::cfmt::check("%s", s2csv));
+        CHECK( "World" == jau::cfmt::format("%s", s2csv));
+        jau_format_checkLine("%?", s2csv);
+        CHECK( 1 == jau::cfmt::check("%?", s2csv));
+        CHECK( "World" == jau::cfmt::format("%?", s2csv));
     }
     {
         // jau_format_checkLine("%s", (int)0);
@@ -852,9 +866,13 @@ TEST_CASE("single_conversion", "[jau][std::string][jau::cfmt]") {
         jau_format_checkLine("%s", SomeClass1());
         CHECK( "SomeClass1 toString" == jau::cfmt::format("%s", SomeClass1()));
 
-        CHECK("SomeClass2 toString" == SomeClass2().to_string());
-        jau_format_checkLine("%s", SomeClass2());
-        CHECK("SomeClass2 toString" == jau::cfmt::format("%s", SomeClass2()));
+        CHECK("SomeClass2a toString" == SomeClass2a().to_string());
+        jau_format_checkLine("%s", SomeClass2a());
+        CHECK("SomeClass2a toString" == jau::cfmt::format("%s", SomeClass2a()));
+
+        CHECK("SomeClass2b toString" == SomeClass2b().to_string());
+        jau_format_checkLine("%s", SomeClass2b());
+        CHECK("SomeClass2b toString" == jau::cfmt::format("%s", SomeClass2b()));
 
         CHECK("SomeClass3 toString" == to_string(SomeClass3()));
         jau_format_checkLine("%s", SomeClass3());
@@ -865,10 +883,15 @@ TEST_CASE("single_conversion", "[jau][std::string][jau::cfmt]") {
         CHECK("SomeClass1 toString" == jau::cfmt::format("%s", sc1));
         CHECK("SomeClass1 toString" != jau::cfmt::format("%p", &sc1));
 
-        SomeClass2 sc2;
-        CHECK("SomeClass2 toString" == jau::to_string(sc2));
-        CHECK("SomeClass2 toString" == jau::cfmt::format("%s", sc2));
-        CHECK("SomeClass2 toString" != jau::cfmt::format("%p", &sc2));
+        SomeClass2a sc2a;
+        CHECK("SomeClass2a toString" == jau::to_string(sc2a));
+        CHECK("SomeClass2a toString" == jau::cfmt::format("%s", sc2a));
+        CHECK("SomeClass2a toString" != jau::cfmt::format("%p", &sc2a));
+
+        SomeClass2b sc2b;
+        CHECK("SomeClass2b toString" == jau::to_string(sc2b));
+        CHECK("SomeClass2b toString" == jau::cfmt::format("%s", sc2b));
+        CHECK("SomeClass2b toString" != jau::cfmt::format("%p", &sc2b));
 
         SomeClass3 sc3;
         CHECK("SomeClass3 toString" == jau::to_string(sc3));

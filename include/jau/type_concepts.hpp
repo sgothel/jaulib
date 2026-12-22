@@ -32,6 +32,7 @@
 
 #include <jau/cpp_lang_util.hpp>
 #include <jau/string_literal.hpp>
+#include <jau/cstring_view.hpp>
 
 /** Requirement (concept) Definitions */
 namespace jau::req {
@@ -376,15 +377,17 @@ namespace jau::req {
     template<typename T>
     concept string_type = std::is_base_of_v<std::string, std::remove_reference_t<T>>;
 
-    /// A std::string_view
+    /// A std::string_view or jau::cstring_view
     template<typename T>
-    concept string_view_type = std::is_base_of_v<std::string_view, std::remove_reference_t<T>>;
+    concept string_view_type = std::is_base_of_v<std::string_view, std::remove_reference_t<T>> ||
+                               std::is_base_of_v<jau::cstring_view, std::remove_reference_t<T>>;
 
-    /// A std::string_view convertible, may also be a string_view itself
+    /// A std::string_view or jau::cstring_view convertible, may also be a std::string_view or jau::cstring_view itself
     template<typename T>
-    concept string_view_convertible = std::is_convertible_v<const T&, std::string_view>;
+    concept string_view_convertible = std::is_convertible_v<const T&, std::string_view> ||
+                                      std::is_convertible_v<const T&, jau::cstring_view>;
 
-    /// A std::string or std::string_view
+    /// A std::string, std::string_view or jau::cstring_view
     template<typename T>
     concept string_or_view_type = string_type<T> || string_view_type<T>;
 
@@ -473,7 +476,7 @@ namespace jau::req {
         { to_string(t) } -> string_or_view_type;
     };
 
-    /// A string class, i.e. std::string, std::string_view or jau::StringLiteral
+    /// A string class, i.e. std::string, std::string_view, jau::cstring_view or jau::StringLiteral
     template<typename T>
     concept string_class = string_type<T>
                         || string_view_type<T>
@@ -487,6 +490,7 @@ namespace jau::req {
      * - string_class:
      *   - std::string<CharT>
      *   - std::string_view<CharT>
+     *   - jau::cstring_view
      * - char_pointer: `char*`
      * @param string_literal
      * @param string_class
@@ -496,10 +500,10 @@ namespace jau::req {
     concept string_alike = string_literal<T> || string_class<T> || char_pointer<T>;
 
     /**
-     * A strict convertible type to `std::string_view` or `std::string` via `jau::to_string(T)` w/o free functions,
+     * A strict convertible type to `std::string_view`, `jau::cstring_view` or `std::string` via `jau::to_string(T)` w/o free functions,
      * while not being a `std::string_view` or `std::string` itself.
-     * - has member `toString()`  -> string || string_view
-     * - has member `to_string()` -> string || string_view
+     * - has member `toString()`  -> string || string_view || jau::cstring_view
+     * - has member `to_string()` -> string || string_view || jau::cstring_view
      * @see has_toString_any
      * @see has_to_string_any
      */
@@ -510,9 +514,9 @@ namespace jau::req {
     /**
      * A strict convertible type to `std::string` or `std::string_view` via `jau::to_string(T)` or `to_string(T)` (custom free function),
      * while not being a `std::string_view` or `std::string` itself.
-     * - has member `toString()`          -> string || string_view
-     * - has member `to_string()`         -> string || string_view
-     * - has free function `to_string(T)` -> string || string_view
+     * - has member `toString()`          -> string || string_view || jau::cstring_view
+     * - has member `to_string()`         -> string || string_view || jau::cstring_view
+     * - has free function `to_string(T)` -> string || string_view || jau::cstring_view
      * @see has_toString_any
      * @see has_to_string_any
      * @see has_free_to_string_any
@@ -525,9 +529,9 @@ namespace jau::req {
     /**
      * A strict convertible type to `std::string_view` via `jau::to_string(T)` or `to_string(T)` (custom free function),
      * while not being a `std::string_view` itself.
-     * - has member `toString()`          -> string_view
-     * - has member `to_string()`         -> string_view
-     * - has free function `to_string(T)` -> string_view
+     * - has member `toString()`          -> string_view || jau::cstring_view
+     * - has member `to_string()`         -> string_view || jau::cstring_view
+     * - has free function `to_string(T)` -> string_view || jau::cstring_view
      * @see has_toString_view
      * @see has_to_string_view
      * @see has_free_to_string_view
@@ -553,7 +557,7 @@ namespace jau::req {
                                  has_free_to_string_string<T>;
 
     /**
-     * A strict convertible type to `std::string` or `std::string_view`, or a `std::string` itself.
+     * A strict convertible type to `std::string` or `std::string_view`, `jau::cstring_view` or a `std::string` itself.
      * - string_alike: std::string, std::string_view, jau::StringLiteral, `char (&)[N]`, `char*`
      * - stringorview_convertible
      *   - has member `toString()`
@@ -575,7 +579,7 @@ namespace jau::req {
      * - floating_point
      * - pointer
      *   - including has member function `operator->()`
-     * - string_convertible0_jau
+     * - stringorview_convertible
      *   - has member `toString()`
      *   - has member `to_string()`
      *   - has free function `to_string(T)`
@@ -595,7 +599,7 @@ namespace jau::req {
                                              stringorview_convertible<T>;
 
     /**
-     * A loose convertible type to `std::string` or `std::string_view`, or a `std::string` itself.
+     * A loose convertible type to `std::string`, `std::string_view`, `jau::cstring_view` or a `std::string` itself.
      * - string_alike: std::string, std::string_view, jau::StringLiteral, `char (&)[N]`, `char*`
      * - stringorview_convertible_loose
      *

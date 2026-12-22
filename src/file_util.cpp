@@ -122,7 +122,7 @@ std::string jau::io::fs::get_cwd() noexcept {
     }
 }
 
-bool jau::io::fs::chdir(const std::string& path) noexcept {
+bool jau::io::fs::chdir(jau::cstring_view path) noexcept {
     return 0 == ::chdir(path.c_str());
 }
 
@@ -229,7 +229,7 @@ bool jau::io::fs::isAbsolute(std::string_view path) noexcept {
            ( c_slash == path[0] || ( jau::os::is_windows() && c_backslash == path[0] ) );
 }
 
-bool jau::io::fs::exists(const std::string& path, bool verbose_on_error) noexcept {
+bool jau::io::fs::exists(const jau::cstring_view path, bool verbose_on_error) noexcept {
     struct_stat64 s;
     ::memset(&s, 0, sizeof(s));
     errno = 0;
@@ -240,24 +240,26 @@ bool jau::io::fs::exists(const std::string& path, bool verbose_on_error) noexcep
     return 0 == stat_res; // errno EACCES=no access, ENOENT=not existing
 }
 
-std::string jau::io::fs::lookup_asset_dir(const char* exe_path, const char* asset_file, const char* asset_install_subdir) noexcept {
-    if( !asset_file ) {
+std::string jau::io::fs::lookup_asset_dir(std::string_view exe_path, std::string_view asset_file, std::string_view asset_install_subdir) noexcept {
+    if( asset_file.empty() ) {
         return "";
     }
     // cwd in source root of developer directory - or - WASM (emscripten)
     std::string assetdir0 = "resources";
-    if( exists( assetdir0+"/"+asset_file ) ) {
+    const std::string assetfile0 = assetdir0+"/"+std::string(asset_file);
+    if( exists( assetfile0 ) ) {
         return assetdir0;
     }
-    if( !exe_path || !asset_install_subdir ) {
+    if( exe_path.empty() || asset_install_subdir.empty() ) {
         return "";
     }
     // launched from installed package
-    std::string exedir = jau::io::fs::dirname(exe_path);
-    std::string cwd = jau::io::fs::get_cwd();
-    std::string adir = jau::io::fs::isAbsolute(exedir) ? exedir : cwd+"/"+exedir;
-    std::string assetdir1 = jau::io::fs::absolute( adir+"/../share/"+asset_install_subdir );
-    if( exists( assetdir1+"/"+asset_file ) ) {
+    const std::string exedir = jau::io::fs::dirname(exe_path);
+    const std::string cwd = jau::io::fs::get_cwd();
+    const std::string adir = jau::io::fs::isAbsolute(exedir) ? exedir : cwd+"/"+exedir;
+    std::string assetdir1 = jau::io::fs::absolute( adir+"/../share/"+std::string(asset_install_subdir) );
+    const std::string assetfile1 = assetdir1+"/"+std::string(asset_file);
+    if( exists( assetfile1 ) ) {
         return assetdir1;
     }
     jau_fprintf_td(stderr, "asset_dir: Not found: dir '%s', file '%s', exe[path '%s', dir '%s'], cwd '%s', adir '%s'\n",

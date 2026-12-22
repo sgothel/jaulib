@@ -32,7 +32,9 @@
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+
 #include <jau/type_concepts.hpp>
+#include <jau/cstring_view.hpp>
 
 namespace jau {
 
@@ -51,6 +53,9 @@ namespace jau {
         using is_transparent = void;
         [[nodiscard]] size_t operator()(const char *txt) const {
             return std::hash<std::string_view>{}(txt);
+        }
+        [[nodiscard]] size_t operator()(jau::cstring_view txt) const {
+            return std::hash<std::string_view>{}(txt.view());
         }
         [[nodiscard]] size_t operator()(std::string_view txt) const {
             return std::hash<std::string_view>{}(txt);
@@ -91,6 +96,21 @@ namespace jau {
      * Key values must persist through the lifecycle of the set.
      */
     using StringViewHashSet = std::unordered_set<std::string_view, string_hash, std::equal_to<>>;
+
+    /**
+     * std::unordered_map using jau::cstring_view key and heterogenous jau::string_hash functor, use with care!
+     *
+     * Key values must persist through the lifecycle of the map.
+     */
+    template<typename T>
+    using CStringViewHashMap = std::unordered_map<jau::cstring_view, T, string_hash, std::equal_to<>>;
+
+    /**
+     * std::unordered_set using jau::cstring_view key and heterogenous jau::string_hash functor, use with care!
+     *
+     * Key values must persist through the lifecycle of the set.
+     */
+    using CStringViewHashSet = std::unordered_set<jau::cstring_view, string_hash, std::equal_to<>>;
 
     /**
      * HashMapWrap, generic std::unordered_map exposing a more higher level API
@@ -430,6 +450,16 @@ namespace jau {
      */
     template<typename Value_type, typename Novalue_type, Novalue_type no_value>
     using StringViewHashMapWrap = HashMapWrap<std::string_view, Value_type, Novalue_type, no_value, jau::string_hash>;
+
+    /**
+     * CStringHashViewMapWrap, generic std::unordered_map exposing a more higher level API, use with care!
+     *
+     * Key values must persist through the lifecycle of the map.
+     *
+     * Based on HashMapWrap, using jau::cstring_view key and heterogenous jau::string_hash functor
+     */
+    template<typename Value_type, typename Novalue_type, Novalue_type no_value>
+    using CStringViewHashMapWrap = HashMapWrap<jau::cstring_view, Value_type, Novalue_type, no_value, jau::string_hash>;
 
     /**@}*/
 

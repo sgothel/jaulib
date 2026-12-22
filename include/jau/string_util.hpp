@@ -41,6 +41,7 @@
 
 #include <jau/byte_util.hpp>
 #include <jau/cpp_lang_util.hpp>
+#include <jau/cstring_view.hpp>
 #include <jau/exceptions.hpp>
 #include <jau/int_math.hpp>
 #include <jau/int_types.hpp>
@@ -1439,7 +1440,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             std::is_base_of_v<std::string_view, value_type>
+             jau::req::string_view_type<value_type>
     inline std::string to_string(const value_type &ref) {
         return std::string(ref);
     }
@@ -1447,7 +1448,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              std::is_same_v<char*, jau::req::base_pointer<value_type>>
     inline std::string to_string(const value_type &ref) {
         return std::string(ref);
@@ -1456,7 +1457,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!std::is_same_v<char*, jau::req::base_pointer<value_type>>) &&
              jau::req::pointer<value_type>
     inline std::string to_string(const value_type &ref) {
@@ -1466,7 +1467,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              jau::req::has_toString_string<value_type>
@@ -1476,7 +1477,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              jau::req::has_toString_view<value_type>
@@ -1487,7 +1488,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1498,7 +1499,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1510,7 +1511,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1523,7 +1524,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1537,7 +1538,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1552,7 +1553,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
@@ -1568,7 +1569,7 @@ namespace jau {
     template<class value_type>
     requires (!jau::req::integral<value_type>) && (!jau::req::floating_point<value_type>) &&
              (!std::is_base_of_v<std::string, value_type>) &&
-             (!std::is_base_of_v<std::string_view, value_type>) &&
+             (!jau::req::string_view_type<value_type>) &&
              (!jau::req::pointer<value_type>) &&
              (!jau::req::wrapper<value_type>) &&
              (!jau::req::has_toString_any<value_type>) &&
