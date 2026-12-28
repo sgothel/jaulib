@@ -138,6 +138,9 @@ namespace jau::math::util {
                 dest.load( buffer[p] );
                 buffer.resize(p);
             }
+
+            /// Clear stack
+            constexpr void clear() noexcept { buffer.clear(); }
     };
 
     /**

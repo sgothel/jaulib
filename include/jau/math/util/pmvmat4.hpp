@@ -138,7 +138,7 @@ class PMVMatrix4 {
         Mat4 m_matPi;
         Mat4 m_matTex;
 
-        MatrixStack<value_type> m_stackMv, m_stackP, m_stackTex;
+        MatrixStack<value_type> m_stackP, m_stackMv, m_stackTex;
 
         PMVData m_requestBits; // may contain the requested bits: PMVData::inv_mv | PMVData::inv_proj | PMVData::inv_tps_mv
 
@@ -171,7 +171,8 @@ class PMVMatrix4 {
      *
      * This constructor only sets up an instance w/o additional derived PMVData::inv_mv, PMVData::inv_proj or PMVData::inv_tps_mv PMVData::inv_tps_mv matrices.
      *
-     * @see PMVMatrix4(int)
+     * @see PMVMatrix4(PMVData)
+     * @see setDerivedMatrices(PMVData)
      */
     PMVMatrix4() noexcept
     : PMVMatrix4(PMVData::none) { }
@@ -188,6 +189,7 @@ class PMVMatrix4 {
      * Derived matrices are updated at retrieval, e.g. getMvi(), or via synchronized access, e.g. makeSyncMvi(), to the actual Mat4 instances.
      *
      * @param derivedMatrices additional matrices can be requested by passing bits PMVData::inv_mv, PMVData::inv_proj and PMVData::inv_tps_mv
+     * @see setDerivedMatrices(PMVData)
      * @see getReqBits()
      * @see isReqDirty()
      * @see getDirtyBits()
@@ -224,7 +226,19 @@ class PMVMatrix4 {
     size_t matrixCount() const noexcept { return matrixCount(m_requestBits); }
 
     /**
-     * Issues Mat4::loadIdentity() on all matrices and resets all internal states.
+     * Reset requested matrices and set them all dirty
+     */
+    constexpr void setDerivedMatrices(PMVData derivedMatrices) noexcept {
+        m_requestBits = matToReq(derivedMatrices);
+
+        m_modifiedBits = PMVMod::all;
+        m_dirtyBits = m_requestBits | PMVData::manual;
+    }
+
+    /**
+     * Issues Mat4::loadIdentity() on all matrices, mark all requested matrices dirty and reset all internal states.
+     *
+     * The P, Mv, Tex MatrixStack is left untouched.
      */
     constexpr void reset() noexcept {
         m_matP.loadIdentity();
@@ -233,6 +247,9 @@ class PMVMatrix4 {
 
         m_modifiedBits = PMVMod::all;
         m_dirtyBits = m_requestBits | PMVData::manual;
+        // m_stackP.clear();
+        // m_stackMv.clear();
+        // m_stackTex.clear();
     }
 
     //
