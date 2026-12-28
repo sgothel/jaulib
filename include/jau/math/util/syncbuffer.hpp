@@ -47,6 +47,11 @@ namespace jau::math::util {
       public:
         virtual ~SyncBuffer() noexcept = default;
 
+        SyncBuffer(const SyncBuffer&) noexcept = default;
+        SyncBuffer& operator=(const SyncBuffer&) noexcept = default;
+        SyncBuffer(SyncBuffer&&) noexcept = default;
+        SyncBuffer& operator=(SyncBuffer&&) noexcept = default;
+
         /** Return the defined sync_action_t */
         virtual sync_action_t& action() noexcept = 0;
 
@@ -90,21 +95,34 @@ namespace jau::math::util {
         typedef Matrix4<value_type>      Mat4;
 
       private:
-        const Mat4 &m_mat;
+        const Mat4 *m_mat;
         size_t m_count;
         sync_action_t m_sync;
 
       public:
         SyncMatrices4(const Mat4 &first, size_t count, sync_action_t s = sync_action_t())
-        : m_mat(first), m_count(count), m_sync(std::move(s)) {}
+        : m_mat(&first), m_count(count), m_sync(std::move(s)) {}
+
+        /// Copy ctor w/ new Mat4 location/address, usefull if moved
+        SyncMatrices4(const Mat4 &first, const SyncMatrices4& o)
+        : m_mat(&first), m_count(o.m_count), m_sync(o.m_sync) {}
+
+        /// Move ctor w/ new Mat4 location/address, usefull if moved
+        SyncMatrices4(const Mat4 &first, SyncMatrices4&& o)
+        : m_mat(&first), m_count(o.m_count), m_sync(std::move(o.m_sync)) {}
+
+        SyncMatrices4(const SyncMatrices4&) noexcept = default;
+        SyncMatrices4& operator=(const SyncMatrices4&) noexcept = default;
+        SyncMatrices4(SyncMatrices4&&) noexcept = default;
+        SyncMatrices4& operator=(SyncMatrices4&&) noexcept = default;
 
         /** Return the underlying Mat4 pointer, used to synchronize via action() to the buffer(). */
-        constexpr const Mat4* matrices() const noexcept { return &m_mat; }
+        constexpr const Mat4* matrices() const noexcept { return m_mat; }
         /** Return the number of Mat4 referenced by matrices() */
         constexpr size_t matrixCount() const noexcept { return m_count; }
 
         /** Return the underlying float data buffer. */
-        constexpr const value_type* floats() const noexcept { return m_mat.cbegin(); }
+        constexpr const value_type* floats() const noexcept { return m_mat->cbegin(); }
 
         sync_action_t& action() noexcept override { return m_sync; }
         const void* data() const noexcept override { return floats(); }
