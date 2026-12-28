@@ -134,11 +134,11 @@ class TestByteStream01 { // NOLINT(misc-use-internal-linkage): intend
                     REQUIRE( true == transfer(cmp1, test40_cmp1_name, 1024) );
                     jau_PLAIN_PRINT(true, "- test40_skip_file: %s", test40_cmp1_name);
                     // s(28) + 31 + s(41) + 60
-                    jau::io::ByteStream_SecMemory cmp2("tuvwxyz_()#$0123456789abcdefghjlmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$");
+                    jau::io::ByteStream_ExtMemory cmp2("tuvwxyz_()#$0123456789abcdefghjlmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$");
                     REQUIRE( true == transfer(cmp2, test40_cmp2_name, 1024) );
                     jau_PLAIN_PRINT(true, "- test40_skip_file: %s", test40_cmp2_name);
 
-                    jau::io::ByteStream_SecMemory cmp3("0123456789abcde||0123456789abcde||#$||#$||#$||abcdefghjklmnopqrstuvwxy||abcdefghjklmnopqrstuvwxy||abcdefghjklmnopqrstuvwxyz||abcdefghjklmnopqrstuvwxyz||abcdefghjklmnopqrstuvwxyz||");
+                    jau::io::ByteStream_ExtMemory cmp3("0123456789abcde||0123456789abcde||#$||#$||#$||abcdefghjklmnopqrstuvwxy||abcdefghjklmnopqrstuvwxy||abcdefghjklmnopqrstuvwxyz||abcdefghjklmnopqrstuvwxyz||abcdefghjklmnopqrstuvwxyz||");
                     REQUIRE( true == transfer(cmp3, test40_cmp3_name, 1024) );
                     jau_PLAIN_PRINT(true, "- test40_skip_file: %s", test40_cmp3_name);
                 }
@@ -863,8 +863,14 @@ class TestByteStream01 { // NOLINT(misc-use-internal-linkage): intend
         void test30_mem_seek() {
             jau::fprintf_td(stderr, "\n"); jau::fprintf_td(stderr, "%s\n", __func__);
             // 4*40
-            jau::io::ByteStream_SecMemory data_stream("0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$");
-            test_stream_seek(data_stream);
+            {
+                jau::io::ByteStream_SecMemory data_stream("0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$");
+                test_stream_seek(data_stream);
+            }
+            {
+                jau::io::ByteStream_ExtMemory data_stream("0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$0123456789abcdefghjklmnopqrstuvwxyz_()#$");
+                test_stream_seek(data_stream);
+            }
         }
         void test31_file_seek() {
             jau::fprintf_td(stderr, "\n"); jau::fprintf_td(stderr, "%s\n", __func__);

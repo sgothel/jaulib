@@ -663,7 +663,69 @@ namespace jau::io {
     inline std::ostream& operator<<(std::ostream& os, const ByteStream& v) { return os << v.toString(); }
 
     /**
-     * Secure Memory-Based byte input stream
+     * External Memory-Based byte input/output stream
+     */
+    class ByteStream_ExtMemory final : public ByteStream {
+      public:
+        /**
+         * Construct a span memory instance based on given external memory in the given data range [begin..begin+count)
+         * @param begin memory begin pointer
+         * @param count byte size of range
+         * @param iomode determines whether file should be opened iomode_t::read, iomode_t::write or iomode_t::rw
+         * @param byteOrder endian byte-order of stream storage, defaults to lb_endian_t::little.
+         *                  Only affects multi-byte r/w operations, e.g. readU16(), writeU16(), etc
+         */
+        ByteStream_ExtMemory(uint8_t* begin, size_t count, iomode_t mode, lb_endian_t byteOrder=lb_endian_t::little)
+        : ByteStream(mode, byteOrder), m_source(begin, count), m_offset(0), m_mark(npos) { }
+
+        /**
+         * Construct a read-only span memory instance based on given string_view
+         * @param sv string_view memory range
+         * @param byteOrder endian byte-order of stream storage, defaults to lb_endian_t::little.
+         *                  Only affects multi-byte r/w operations, e.g. readU16(), writeU16(), etc
+         */
+        explicit ByteStream_ExtMemory(std::string_view sv, lb_endian_t byteOrder=lb_endian_t::little)
+        : ByteStream(iomode_t::read, byteOrder), m_source((uint8_t*)sv.data(), sv.size()), m_offset(0), m_mark(npos) { }
+
+        ~ByteStream_ExtMemory() noexcept override { close(); }
+
+        bool isOpen() const noexcept override { return true; }
+
+        void close() noexcept override;
+
+        bool hasContentSize() const noexcept override { return true; }
+
+        size_type contentSize() const noexcept override { return m_source.size(); }
+
+        size_type position() const noexcept override { return m_offset; }
+
+        bool canRewind() const noexcept override { return true; }
+
+        [[nodiscard]] size_type seek(size_type newPos) noexcept override;
+
+        std::string toString() const noexcept override;
+
+        [[nodiscard]] bool setMark(size_type readLimit) noexcept override;
+        size_type mark() const noexcept override { return m_mark; }
+        size_type markReadLimit() const noexcept override { return contentSize(); }
+        [[nodiscard]] bool seekMark() noexcept override;
+
+        bool available(size_t n) noexcept override;
+        [[nodiscard]] size_t read(void*, size_t) noexcept override;
+        [[nodiscard]] size_t peek(void*, size_t, size_type) noexcept override;
+        [[nodiscard]] size_t discard(size_t N) noexcept override;
+
+        [[nodiscard]] size_t write(const void*, size_t) noexcept override;
+        void flush() noexcept override { }
+
+      private:
+        std::span<uint8_t> m_source;
+        size_t m_offset;
+        size_type m_mark;
+    };
+
+    /**
+     * Secure Memory-Based byte input/output stream
      */
     class ByteStream_SecMemory final : public ByteStream {
       public:

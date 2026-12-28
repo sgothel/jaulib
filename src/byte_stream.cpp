@@ -110,6 +110,108 @@ size_t ByteStream::discardRead(size_t n) noexcept {
     return discarded;
 }
 
+/// ExtMemory
+
+[[nodiscard]] ByteStream::size_type ByteStream_ExtMemory::seek(size_type newPos) noexcept {
+    PRAGMA_DISABLE_WARNING_PUSH
+    PRAGMA_DISABLE_WARNING_TYPE_RANGE_LIMIT
+    if( fail() ) {
+        return ByteStream::npos;
+    } else if( newPos > m_source.size() || newPos > std::numeric_limits<size_t>::max() ) {
+        return ByteStream::npos;
+    }
+    PRAGMA_DISABLE_WARNING_POP
+    clearStateFlags(iostate_t::eofbit);
+    m_offset = static_cast<size_t>(newPos);
+    if( m_mark > newPos ) {
+        m_mark = npos;
+    }
+    if( m_source.size() == m_offset ) {
+        addstate_impl( iostate_t::eofbit );
+    }
+    return m_offset;
+}
+
+[[nodiscard]] size_t ByteStream_ExtMemory::discard(size_t N) noexcept {
+    if( !good() || !canRead() ) {
+        return 0;
+    }
+    size_t n = jau::min(N, m_source.size() - m_offset);
+    m_offset += n;
+    if( m_source.size() == m_offset ) {
+        addstate_impl( iostate_t::eofbit );
+    }
+    return n;
+}
+
+[[nodiscard]] bool ByteStream_ExtMemory::setMark(size_type) noexcept {
+    m_mark = m_offset;
+    return true;
+}
+
+[[nodiscard]] bool ByteStream_ExtMemory::seekMark() noexcept {
+    if( npos == m_mark ) {
+        return false;
+    }
+    return m_mark == seek(m_mark);
+}
+
+size_t ByteStream_ExtMemory::read(void* out, size_t length) noexcept {
+    if( 0 == length || !good() || !canRead() ) {
+        return 0;
+    }
+    const size_t got = jau::min<size_t>(m_source.size() - m_offset, length);
+    copy_mem(out, m_source.data() + m_offset, got);
+    m_offset += got;
+    if( m_source.size() == m_offset ) {
+        addstate_impl( iostate_t::eofbit );
+    }
+    return got;
+}
+
+bool ByteStream_ExtMemory::available(size_t n) noexcept {
+    return canRead() && m_source.size() - m_offset >= n;
+}
+
+size_t ByteStream_ExtMemory::peek(void* out, size_t length, size_type peek_offset) noexcept {
+    PRAGMA_DISABLE_WARNING_PUSH
+    PRAGMA_DISABLE_WARNING_TYPE_RANGE_LIMIT
+    const size_t bytes_left = m_source.size() - m_offset;
+    if( 0 == length || !good() || !canRead() ||
+        ( peek_offset > std::numeric_limits<size_t>::max() ) ||
+        ( bytes_left < peek_offset + 1 /* min number of bytes to read */ ) ) {
+        return 0;
+    }
+    PRAGMA_DISABLE_WARNING_POP
+    const size_t po_sz = static_cast<size_t>(peek_offset);
+    const size_t peek_len = jau::min(bytes_left - po_sz, length);
+    copy_mem(out, &m_source[m_offset + po_sz], peek_len);
+    return peek_len;
+}
+
+[[nodiscard]] size_t ByteStream_ExtMemory::write(const void* out, size_t length) noexcept {
+    if( 0 == length || fail() || !canWrite() ) {
+        return 0;
+    }
+    const size_t got = jau::min<size_t>(m_source.size() - m_offset, length);
+    copy_mem(m_source.data() + m_offset, out, got);
+    m_offset += got;
+    return got;
+}
+
+void ByteStream_ExtMemory::close() noexcept {
+    m_offset = 0;
+    addstate_impl( iostate_t::eofbit );
+}
+
+std::string ByteStream_ExtMemory::toString() const noexcept {
+    return jau_format_string("ByteInStream_ExtMemory[content size %'zu, consumed %'zu, available %'zu, iomode[%s, iostate[%s]]",
+        m_source.size(), m_offset, m_source.size()-m_offset, m_iomode, rdstate());
+}
+
+
+/// SecMemory
+
 [[nodiscard]] ByteStream::size_type ByteStream_SecMemory::seek(size_type newPos) noexcept {
     PRAGMA_DISABLE_WARNING_PUSH
     PRAGMA_DISABLE_WARNING_TYPE_RANGE_LIMIT
@@ -214,6 +316,8 @@ std::string ByteStream_SecMemory::toString() const noexcept {
     return jau_format_string("ByteInStream_SecMemory[content size %'zu, consumed %'zu, available %'zu, iomode[%s, iostate[%s]]",
         m_source.size(), m_offset, m_source.size()-m_offset, m_iomode, rdstate());
 }
+
+/// File
 
 [[nodiscard]] ByteStream::size_type ByteStream_File::seek(size_type newPos) noexcept {
     if( fail() ||
@@ -543,6 +647,7 @@ std::string ByteStream_File::toString() const noexcept {
         cs, m_offset, get_available(), m_fd, m_iomode, rdstate(), m_stats);
 }
 
+/// URL
 
 ByteInStream_URL::ByteInStream_URL(std::string url, const jau::fraction_i64& timeout, lb_endian_t byteOrder) noexcept
 : ByteStream(iomode_t::read, byteOrder),
@@ -712,6 +817,8 @@ std::unique_ptr<ByteStream> jau::io::to_ByteInStream(const std::string& path_or_
     return nullptr;
 }
 
+/// Feed
+
 ByteInStream_Feed::ByteInStream_Feed(std::string id_name, const jau::fraction_i64& timeout, lb_endian_t byteOrder) noexcept
 : ByteStream(iomode_t::rw, byteOrder),
   m_id(std::move(id_name)), m_timeout(timeout), m_buffer(BEST_URLSTREAM_RINGBUFFER_SIZE),
@@ -876,6 +983,8 @@ std::string ByteInStream_Feed::toString() const noexcept {
     jau::append_string(s, "]");
     return s;
 }
+
+/// Recorder
 
 void ByteStream_Recorder::close() noexcept {
     clearRecording();
