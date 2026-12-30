@@ -149,8 +149,8 @@ TEST_CASE("CTTI Benchmark 11", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info &t1a = jau::static_ctti<int32_t>();
         const jau::type_info &t1b = jau::static_ctti<int32_t>();
-        r  = t1a.hash_code();
-        r += t1b.hash_code();
+        r  = t1a.hashCode();
+        r += t1b.hashCode();
         REQUIRE( t1a == t1b );
         REQUIRE( t1b == t1a );
         return r;
@@ -159,8 +159,8 @@ TEST_CASE("CTTI Benchmark 11", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info &t1  = jau::static_ctti<int32_t>();
         const jau::type_info &t2  = jau::static_ctti<int64_t>();
-        r  = t1.hash_code();
-        r += t2.hash_code();
+        r  = t1.hashCode();
+        r += t2.hashCode();
         REQUIRE( t1 != t2  );
         REQUIRE( t2 != t1  );
         return r;
@@ -169,8 +169,8 @@ TEST_CASE("CTTI Benchmark 11", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info t1a = int_ctti::i32();
         const jau::type_info t1b = int_ctti::i32();
-        r  = t1a.hash_code();
-        r += t1b.hash_code();
+        r  = t1a.hashCode();
+        r += t1b.hashCode();
         REQUIRE( t1a == t1b );
         REQUIRE( t1b == t1a );
         return r;
@@ -179,8 +179,8 @@ TEST_CASE("CTTI Benchmark 11", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info t1  = int_ctti::i32();
         const jau::type_info t2  = int_ctti::i64();
-        r  = t1.hash_code();
-        r += t2.hash_code();
+        r  = t1.hashCode();
+        r += t2.hashCode();
         REQUIRE( t1 != t2  );
         REQUIRE( t2 != t1  );
         return r;
@@ -201,8 +201,8 @@ TEST_CASE("CTTI Benchmark 12", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info &t1a = jau::static_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
         const jau::type_info &t1b = jau::static_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
-        r  = t1a.hash_code();
-        r += t1b.hash_code();
+        r  = t1a.hashCode();
+        r += t1b.hashCode();
         REQUIRE( t1a == t1b );
         REQUIRE( t1b == t1a );
         return r;
@@ -211,8 +211,8 @@ TEST_CASE("CTTI Benchmark 12", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info &t1  = jau::static_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
         const jau::type_info &t2  = jau::static_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType2_addthistagtomakeitevenlonger76543210>();
-        r  = t1.hash_code();
-        r += t2.hash_code();
+        r  = t1.hashCode();
+        r += t2.hashCode();
         REQUIRE( t1 != t2  );
         REQUIRE( t2 != t1  );
         return r;
@@ -221,8 +221,8 @@ TEST_CASE("CTTI Benchmark 12", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info t1a = jau::make_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
         const jau::type_info t1b = jau::make_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
-        r  = t1a.hash_code();
-        r += t1b.hash_code();
+        r  = t1a.hashCode();
+        r += t1b.hashCode();
         REQUIRE( t1a == t1b );
         REQUIRE( t1b == t1a );
         return r;
@@ -231,8 +231,8 @@ TEST_CASE("CTTI Benchmark 12", "[ctti][type]") {
         volatile size_t r;
         const jau::type_info t1 = jau::make_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType1_addthistagtomakeitevenlonger76543210>();
         const jau::type_info t2 = jau::make_ctti<SomeVeryLongTypeNameIsBeingUsedHereForType2_addthistagtomakeitevenlonger76543210>();
-        r  = t1.hash_code();
-        r += t2.hash_code();
+        r  = t1.hashCode();
+        r += t2.hashCode();
         REQUIRE( t1 != t2  );
         REQUIRE( t2 != t1  );
         return r;

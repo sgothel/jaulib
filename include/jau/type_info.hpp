@@ -302,7 +302,7 @@ namespace jau {
              * @return Unspecified hash code of this instance.
              * @see @ref type_info_identity "Identity"
              */
-            constexpr size_t hash_code() const noexcept { return m_hash_value; }
+            constexpr size_t hashCode() const noexcept { return m_hash_value; }
 
             /** Returns the type internal signature name, compiler implementation specific.  */
             constexpr std::string_view signature() const noexcept
@@ -381,7 +381,7 @@ namespace std
 
     template<> struct hash<jau::type_info> {
         std::size_t operator()(jau::type_info const& a) const noexcept {
-            return a.hash_code();
+            return a.hashCode();
         }
     };
 

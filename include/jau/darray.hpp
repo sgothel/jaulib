@@ -1842,6 +1842,11 @@ In copy constructor ‘std::__shared_count<_Lp>::__shared_count(const std::__sha
                 return count;
             }
 
+            /// Returns a jau::fnv1a_size_t hash-code over the data
+            size_t hashCode() const noexcept {
+                return jau::fnv1a_size_t::hash(m_begin, size());
+            }
+
             std::string toString() const noexcept {
                 std::string sb;
                 jau::reserve_string(sb, jau::cfmt::default_string_capacity + 1);

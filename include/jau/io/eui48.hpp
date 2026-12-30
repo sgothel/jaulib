@@ -110,9 +110,9 @@ namespace jau::io::net {
         constexpr EUI48Sub& operator=(const EUI48Sub &o) noexcept = default;
         EUI48Sub& operator=(EUI48Sub &&o) noexcept = default;
 
-        constexpr std::size_t hash_code() const noexcept {
+        constexpr size_t hashCode() const noexcept {
             // 31 * x == (x << 5) - x
-            std::size_t h = length;
+            size_t h = length;
             for(jau::nsize_t i=0; i<length; i++) {
                 h = ( ( h << 5 ) - h ) + b[i];
             }
@@ -260,9 +260,9 @@ namespace jau::io::net {
         constexpr EUI48& operator=(const EUI48 &o) noexcept = default;
         EUI48& operator=(EUI48 &&o) noexcept = default;
 
-        constexpr std::size_t hash_code() const noexcept {
+        constexpr size_t hashCode() const noexcept {
             // 31 * x == (x << 5) - x
-            std::size_t h = b[0];
+            size_t h = b[0];
             h = ( ( h << 5 ) - h ) + b[1];
             h = ( ( h << 5 ) - h ) + b[2];
             h = ( ( h << 5 ) - h ) + b[3];
@@ -409,13 +409,13 @@ namespace std
 
     template<> struct hash<jau::io::net::EUI48Sub> {
         std::size_t operator()(jau::io::net::EUI48Sub const& a) const noexcept {
-            return a.hash_code();
+            return a.hashCode();
         }
     };
 
     template<> struct hash<jau::io::net::EUI48> {
         std::size_t operator()(jau::io::net::EUI48 const& a) const noexcept {
-            return a.hash_code();
+            return a.hashCode();
         }
     };
 

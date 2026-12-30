@@ -1240,7 +1240,7 @@ std::string_view jau::math::to_string(const jau::math::math_error_t v) noexcept 
 }
 
 std::string jau::type_info::toString() const noexcept {
-    return jau_format_string("TypeInfo[hash %#zx, '%s']", hash_code(), name());
+    return jau_format_string("TypeInfo[hash %#zx, '%s']", hashCode(), name());
 }
 
 //
