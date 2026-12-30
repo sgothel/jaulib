@@ -42,6 +42,8 @@
 #include <jau/debug.hpp>
 #include <jau/ordered_atomic.hpp>
 #include <jau/secmem.hpp>
+#include <jau/string_cfmt.hpp>
+#include <jau/string_util.hpp>
 #include <jau/type_concepts.hpp>
 
 namespace jau {
@@ -1840,43 +1842,37 @@ In copy constructor ‘std::__shared_count<_Lp>::__shared_count(const std::__sha
                 return count;
             }
 
-            std::string toString() const {
-                std::string res("{ " + valueSignature().name() + ", " + std::to_string( size() ) + "/" + std::to_string( capacity() ) + ": ");
+            std::string toString() const noexcept {
+                std::string sb;
+                jau::reserve_string(sb, jau::cfmt::default_string_capacity + 1);
+                jau_append_string(sb, "{ %s, %u/%u: ", valueSignature().name(), size(), capacity());
                 int i=0;
-                jau::for_each_const(*this, [&res, &i](const value_type & e) {
-                    if( 1 < ++i ) { res.append(", "); }
-                    res.append( jau::to_string(e) );
+                jau::for_each_const(*this, [&sb, &i](const value_type & e) {
+                    if( 1 < ++i ) { jau::append_string(sb, ", "); }
+                    jau::append_string(sb, jau::to_string(e));
                 } );
-                res.append(" }");
-                return res;
+                jau::append_string(sb, " }");
+                return sb;
             }
 
-            std::string getInfo() const {
+            std::string getInfo() const noexcept {
                 difference_type cap_ = (m_storage_end-m_begin);
                 difference_type size_ = (m_end-m_begin);
-                std::string res("darray[this "+jau::toHexString(this)+
-                                ", " + valueSignature().name() +
-                                ", size "+std::to_string(size_)+" / "+std::to_string(cap_)+
-                                ", flags[");
+                std::string sb;
+                jau::reserve_string(sb, jau::cfmt::default_string_capacity + 1);
+                jau_append_string(sb, "darray[this %p, %s, size %d/%d, flags[",
+                    this, valueSignature().name(), size_, cap_);
                 if( pinned() ) {
-                    res.append("pinned");
+                    jau::append_string(sb, "pinned");
                     if( shared() ) {
-                        res.append(", shared");
+                        jau::append_string(sb, ", shared");
                     }
                 }
-                res.append("], growth "+std::to_string(m_growth_factor)+
-                           ", type[integral "+std::to_string(std::is_integral_v<Value_type>)+
-                           ", trivialCpy "+std::to_string(std::is_trivially_copyable_v<Value_type>)+
-                           "], uses[mmove "+std::to_string(uses_memmove)+
-                           ", realloc "+std::to_string(uses_realloc)+
-                           ", smem "+std::to_string(uses_secmem)+
-                           "], begin "+jau::toHexString(m_begin)+
-                           ", [pos "+std::to_string(m_position-m_begin)+
-                           ", lim "+std::to_string(m_limit-m_begin)+
-                           ", end "+std::to_string(m_end-m_begin)+" "+jau::toHexString(m_end)+
-                           ", send "+std::to_string(m_storage_end-m_begin)+" "+jau::toHexString(m_storage_end)+
-                           "]");
-                return res;
+                jau_append_string(sb, "], growth %.3f, type[integral %s, trivialCpy %s], uses[mmove %s, realloc %s, smem %s], begin %p, [pos %d, lim %d, end %d %p, send %d %p]",
+                    m_growth_factor, std::is_integral_v<Value_type>, std::is_trivially_copyable_v<Value_type>,
+                    uses_memmove, uses_realloc, uses_secmem,
+                    m_begin, m_position-m_begin, m_limit-m_begin, m_end-m_begin, m_end, m_storage_end-m_begin, m_storage_end);
+                return sb;
             }
     };
 
