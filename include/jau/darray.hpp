@@ -34,6 +34,7 @@
 #include <limits>
 #include <numbers>
 #include <string>
+#include <type_traits>
 
 #include <jau/basic_algos.hpp>
 #include <jau/basic_types.hpp>
@@ -809,6 +810,55 @@ In copy constructor ‘std::__shared_count<_Lp>::__shared_count(const std::__sha
               m_position(m_begin), m_limit(m_end)
             {
                 JAU_DARRAY_PRINTF("ctor initlist: %s\n", getInfo().c_str());
+            }
+
+            /**
+             * Adopts externally allocated memory, taking ownership of it.
+             *
+             * Position is set to zero, limit to `size`. The instance is growable
+             * using the default growth factor, which requires `::realloc`
+             * compatibility of the adopted memory (see below).
+             *
+             * A zero-sized instance is being returned in case of
+             * - `nullptr == data && 0 != size`, or
+             * - `size > capacity`, or
+             * - `size > max_size() || capacity > max_size()`
+             *
+             * ### Requirements:
+             * The following requirements are enforced via `static_assert`.
+             *
+             * #### Allocator Type
+             * The `allocator_type` of this instance must be `jau::callocator`
+             * and the given `data` pointer must have been allocated with `::malloc`
+             * or `jau::callocator`, since release and reallocation during growth
+             * use `::free` and `::realloc` via the allocator instance.
+             *
+             * #### Value Type
+             * The `value_type` must be `std::is_trivially_destructible`,
+             * as the adopted memory content is considered undefined. No elements are
+             * either constructed or destructed.
+             *
+             * @param data the externally allocated memory, `nullptr` if `size` is 0
+             * @param size the number of elements to adopt
+             * @param capacity the number of elements the memory can hold, `>= size`
+             * @return the new `darray` instance owning the adopted memory
+             * @see callocator
+             * @see std::adopt_lock taking ownership of pre-existing lock in std::unique_lock and std::shared_lock
+             */
+            static self_t adopt(pointer data, const size_type size, const size_type capacity) noexcept {
+                static_assert(std::is_same_v<allocator_type, jau::callocator<Value_type>>);
+                static_assert(std::is_trivially_destructible_v<value_type>,
+                              "adopt: requires trivially destructible value_type, elements are neither constructed nor destructed");
+                if ((nullptr == data && 0 != size) || size > capacity || size > max_size() || capacity > max_size()) {
+                    return self_t();
+                }
+                self_t d;
+                d.m_begin = data;
+                d.m_end = data + size;
+                d.m_storage_end = data + capacity;
+                d.m_position = d.m_begin;
+                d.m_limit = d.m_end;
+                return d;
             }
 
             ~darray() noexcept {
