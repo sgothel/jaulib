@@ -44,6 +44,9 @@ namespace jau::math::util {
      * or must be otherwise transported, defined by the data provider.
      */
     class SyncBuffer {
+      protected:
+        SyncBuffer() noexcept = default;
+
       public:
         virtual ~SyncBuffer() noexcept = default;
 
