@@ -675,8 +675,19 @@ namespace jau::io {
          * @param byteOrder endian byte-order of stream storage, defaults to lb_endian_t::little.
          *                  Only affects multi-byte r/w operations, e.g. readU16(), writeU16(), etc
          */
+        ByteStream_ExtMemory(std::span<uint8_t> source, iomode_t mode, lb_endian_t byteOrder=lb_endian_t::little)
+        : ByteStream(mode, byteOrder), m_source(source), m_offset(0), m_mark(npos) { }
+
+        /**
+         * Construct a span memory instance based on given external memory in the given data range [begin..begin+count)
+         * @param begin memory begin pointer
+         * @param count byte size of range
+         * @param iomode determines whether file should be opened iomode_t::read, iomode_t::write or iomode_t::rw
+         * @param byteOrder endian byte-order of stream storage, defaults to lb_endian_t::little.
+         *                  Only affects multi-byte r/w operations, e.g. readU16(), writeU16(), etc
+         */
         ByteStream_ExtMemory(uint8_t* begin, size_t count, iomode_t mode, lb_endian_t byteOrder=lb_endian_t::little)
-        : ByteStream(mode, byteOrder), m_source(begin, count), m_offset(0), m_mark(npos) { }
+        : ByteStream_ExtMemory({begin, count}, mode, byteOrder) {}
 
         /**
          * Construct a read-only span memory instance based on given string_view
